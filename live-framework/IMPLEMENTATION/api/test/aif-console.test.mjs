@@ -10,7 +10,8 @@ test("autonomous task console accepts one natural-language command without askin
   assert.doesNotMatch(form, /select name="risk"|name="capabilities"/);
   assert.match(form, /Execute command/);
   assert.match(html, /api\.submitAifCommand\(form\.objective, undefined, pendingCommandIdempotencyKey\)/);
-  assert.doesNotMatch(html, /api\.createAifJob\(/);\n  assert.match(html, /pendingCommandText !== form\.objective/);
+  assert.doesNotMatch(html, /api\.createAifJob\(/);
+  assert.match(html, /pendingCommandText !== form\.objective/);
 });
 
 test("console explains automatic capability discovery and foreground/background routing", () => {
