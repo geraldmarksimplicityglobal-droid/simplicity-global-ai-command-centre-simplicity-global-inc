@@ -149,13 +149,15 @@ test("one-command client submits only the natural-language command and optional 
     getAccessToken: () => "test-access-token-value-123456",
     getOrganisationId: () => "org-123"
   });
-  const idempotencyKey = "a1f2a3b4-c5d6-4789-8abc-1234567890ab";\n  const result = await api.submitAifCommand("Inspect the authorised repository", "foreground", idempotencyKey);
+  const idempotencyKey = "a1f2a3b4-c5d6-4789-8abc-1234567890ab";
+  const result = await api.submitAifCommand("Inspect the authorised repository", "foreground", idempotencyKey);
   assert.equal(result.status, "completed");
   assert.equal(captured.url, "https://api.example.test/api/aif/commands");
   assert.equal(captured.options.method, "POST");
   assert.deepEqual(JSON.parse(captured.options.body), {
     command: "Inspect the authorised repository",
-    requestedMode: "foreground"
+    requestedMode: "foreground",
+    idempotencyKey
   });
   assert.equal(captured.options.headers["x-organisation-id"], "org-123");
 });
