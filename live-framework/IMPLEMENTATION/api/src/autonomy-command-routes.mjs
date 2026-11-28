@@ -9,6 +9,37 @@ const RISKS = new Set([
   "read_only", "reversible", "external_write", "financial", "production", "destructive"
 ]);
 
+const RISK_ORDER = Object.freeze({
+  read_only: 0, reversible: 1, external_write: 2, financial: 3, production: 4, destructive: 5
+});
+
+function inferMinimumRisk(objective, capabilities) {
+  const evidence = [objective, ...capabilities].join(" ").toLowerCase();
+  if (/\\b(delete|destroy|purge|erase|drop|wipe|truncate)\\b/.test(evidence) ||
+      /(^|[._:-])(delete|destroy|purge|erase|drop|wipe|truncate)([._:-]|$)/.test(evidence)) {
+    return "destructive";
+  }
+  if (/\\b(deploy|release|publish|provision|change dns|modify dns)\\b/.test(evidence) ||
+      /(^|[._:-])(deploy|release|provision)([._:-]|$)/.test(evidence)) {
+    return "production";
+  }
+  if (/\\b(pay|pay out|payout|transfer funds|withdraw|deposit funds|trade|swap|bridge|mint|burn|redeem|send a payment)\\b/.test(evidence) ||
+      /(^|[._:-])(transfer|payout|withdraw|deposit|trade|swap|bridge|mint|burn|redeem|wallet.sign)([._:-]|$)/.test(evidence)) {
+    return "financial";
+  }
+  if (/\\b(write|send|create|update|modify|rotate|revoke|grant|invite|commit|publish|administer)\\b/.test(evidence) ||
+      /(^|[._:-])(write|send|create|update|modify|rotate|revoke|grant|invite|admin)([._:-]|$)/.test(evidence)) {
+    return "external_write";
+  }
+  return "read_only";
+}
+
+function conservativeRisk(modelRisk, objective, capabilities) {
+  const requested = modelRisk ?? "read_only";
+  const inferred = inferMinimumRisk(objective, capabilities);
+  return RISK_ORDER[requested] >= RISK_ORDER[inferred] ? requested : inferred;
+}
+
 function safeConnectorInventory(value) {
   if (!Array.isArray(value)) throw new TypeError("connector inventory must be an array");
   return value.filter(item =>
@@ -97,7 +128,7 @@ export function registerAutonomyCommandRoutes(app, requireScope, adapters = null
       }
 
       const operationId = randomUUID();
-      const risk = interpreted.risk ?? "read_only";
+      const risk = conservativeRisk(interpreted.risk, interpreted.objective, interpreted.capabilities);
       let backgroundReady = false;
       if (typeof adapters.isBackgroundWorkerReady === "function" &&
           typeof adapters.enqueueBackground === "function") {
