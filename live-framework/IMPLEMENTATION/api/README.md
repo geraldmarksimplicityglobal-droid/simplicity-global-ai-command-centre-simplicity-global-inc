@@ -156,3 +156,22 @@ The JWT must contain `sub`, `iss`, `sg_organisation_id`, and `sg_worker_id`; its
 The separately deployed executor module must export `execute(task)`. It is a privileged host dependency and must independently revalidate the original requester's current permissions, connector health/scopes, task intent and risk, and cancellation signal before invoking any tool. It must return one of the explicit governed outcomes: `completed`, `approval_required`, `authorization_required`, `connector_required`, or `policy_denied`. Only `completed` with a bounded non-empty summary is accepted as success. No provider connector or ChatGPT tool bridge is bundled or activated by this adapter.
 
 This adapter is source code only. It does not provision an OIDC provider, service-principal membership, database, secrets, executor module, Render service, or worker. The hosting workspace currently has no services, Postgres databases, Key Value stores or workflows. Provisioning remains blocked until the hosting provider, region, data location and any recurring costs are explicitly approved.
+
+
+## SG-AUTO-001 one-command API
+
+`POST /api/aif/commands` accepts only `{ "command": "..." }` and an optional `requestedMode` of `foreground` or `background`. It requires the authenticated `aif:write` permission and organisation scope. The server generates the operation ID and requester identity; callers cannot override the interpreted risk class, capabilities, operation ID, or approval result.
+
+The optional `SG_AUTONOMY_ADAPTER_MODULE` deployment setting must be an absolute path to a trusted server-side ES module. The module must export `interpretCommand`, `discoverConnectors`, and `runForeground`. It may also export `verifyApproval`; without it, high-impact operations fail closed. Background execution is enabled only when both `isBackgroundWorkerReady` and `enqueueBackground` are exported and the readiness function confirms a live durable worker. The module path is deployment configuration, never an API request field.
+
+Adapter contract:
+- `interpretCommand({ command, requester })` returns only `objective`, `capabilities`, `risk`, and optional `estimatedDurationMinutes`.
+- `discoverConnectors(context)` returns connector metadata only: ID, provider, capabilities, health status, and authorization status. Do not return tokens, secrets, private keys, or raw credential material.
+- `runForeground(task)` executes only the capabilities resolved by the orchestrator and returns a bounded, non-sensitive summary.
+- `verifyApproval({ operationId, requesterId, risk, ...context })` must independently verify a durable, operation-bound approval using authenticated server-side identities. Never trust identity or approval claims from the command text.
+- `isBackgroundWorkerReady(context)` must verify the actual persistent worker and queue health; a configuration flag alone is insufficient.
+- `enqueueBackground(task)` must enqueue only policy-eligible work using the tenant-scoped database context. The built-in durable queue currently accepts read-only and reversible tasks only.
+
+When no trusted host adapter is configured, the command endpoint returns `503 autonomy_host_adapter_unavailable`; it does not simulate a connection or execution. Adapter loading fails closed on an invalid module path or missing required exports. The API route returns a safe execution summary rather than raw tool output.
+
+This implementation adds the authenticated API boundary and host-adapter contract. It does not provision an AI model endpoint, connector credentials, OAuth grants, a worker process, a database, or a deployment. Production activation remains separately gated.
