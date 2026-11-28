@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - 'codex/sg-financial-connectors-001'
+      - 'codex/sg-financial-connectors-sandbox-002'
     paths:
       - 'financial-connectors/**'
       - '.github/workflows/financial-connectors.yml'
