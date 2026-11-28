@@ -15,10 +15,12 @@ test('recommended provider catalogue contains the five approved integration targ
   );
 });
 
-test('provider records expose lifecycle and environment without credentials', () => {
+test('provider records expose live target mode and lifecycle without credentials', () => {
   const provider = getProvider('banklink');
   assert.equal(provider.lifecycle, 'discovered');
-  assert.equal(provider.environment, 'sandbox');
+  assert.equal(provider.environment, 'live');
+  assert.equal(provider.integrationMode, 'live_read_only_pending_connection');
+  assert.equal(provider.connection, 'not_configured');
   assert.equal('credentials' in provider, false);
   assert.equal('apiKey' in provider, false);
 });
