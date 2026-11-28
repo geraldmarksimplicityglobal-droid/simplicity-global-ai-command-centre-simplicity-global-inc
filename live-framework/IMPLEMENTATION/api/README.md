@@ -162,7 +162,7 @@ This adapter is source code only. It does not provision an OIDC provider, servic
 
 `POST /api/aif/commands` accepts `{ "command": "..." }`, an optional `requestedMode` of `foreground` or `background`, and an optional UUID `idempotencyKey`. The key becomes the server-side operation ID; clients should reuse it when retrying an uncertain request. It requires the authenticated `aif:write` permission and organisation scope. The server generates the operation ID and requester identity; callers cannot override the interpreted risk class, capabilities, operation ID, or approval result.
 
-The optional `SG_AUTONOMY_ADAPTER_MODULE` deployment setting must be an absolute path to a trusted server-side ES module. The module must export `interpretCommand`, `discoverConnectors`, and `runForeground`. It may also export `verifyApproval`; without it, high-impact operations fail closed. Background execution is enabled only when both `isBackgroundWorkerReady` and `enqueueBackground` are exported and the readiness function confirms a live durable worker. The module path is deployment configuration, never an API request field.
+The route resolves authenticated user and organisation scope in a short transaction, releases the database connection, and only then invokes the model/tool adapters. The optional `SG_AUTONOMY_ADAPTER_MODULE` deployment setting must be an absolute path to a trusted server-side ES module. The module must export `interpretCommand`, `discoverConnectors`, and `runForeground`. It may also export `verifyApproval`; without it, high-impact operations fail closed. Background execution is enabled only when both `isBackgroundWorkerReady` and `enqueueBackground` are exported and the readiness function confirms a live durable worker. The module path is deployment configuration, never an API request field.
 
 Adapter contract:
 - `interpretCommand({ command, requester })` returns only `objective`, `capabilities`, `risk`, and optional `estimatedDurationMinutes`.
@@ -170,7 +170,7 @@ Adapter contract:
 - `runForeground(task)` executes only the capabilities resolved by the orchestrator and returns a bounded, non-sensitive summary. It must use `operationId` as an idempotency key for external side effects and durably deduplicate retries before invoking a provider.
 - `verifyApproval({ operationId, requesterId, risk, ...context })` must independently verify a durable, operation-bound approval using authenticated server-side identities. Never trust identity or approval claims from the command text.
 - `isBackgroundWorkerReady(context)` must verify the actual persistent worker and queue health; a configuration flag alone is insufficient.
-- `enqueueBackground(task)` must enqueue only policy-eligible work using the tenant-scoped database context and use `operationId` as its durable idempotency key. The built-in durable queue currently accepts read-only and reversible tasks only.
+- `enqueueBackground(task)` must open its own fresh tenant-scoped database connection through the trusted host runtime, enqueue only policy-eligible work, and use `operationId` as its durable idempotency key. The built-in durable queue currently accepts read-only and reversible tasks only.
 
 When no trusted host adapter is configured, the command endpoint returns `503 autonomy_host_adapter_unavailable`; it does not simulate a connection or execution. Adapter loading fails closed on an invalid module path or missing required exports. The API route returns a safe execution summary rather than raw tool output.
 
