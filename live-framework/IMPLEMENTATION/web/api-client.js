@@ -137,6 +137,9 @@ export function createFrameworkApi({
     createAifWorkflow: workflow => request("/api/aif/workflows", { method: "POST", body: workflow }),
     listAifJobs: limit => request("/api/aif/jobs" + (limit ? "?limit=" + encodeURIComponent(limit) : "")),
     createAifJob: job => request("/api/aif/jobs", { method: "POST", body: job }),
+    submitAifCommand: (command, requestedMode) => request("/api/aif/commands", {
+      method: "POST", body: { command, ...(requestedMode ? { requestedMode } : {}) }
+    }),
     cancelAifJob: id => request("/api/aif/jobs/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }),
     getAifWorkflow: id => request("/api/aif/workflows/" + encodeURIComponent(id)),
     transitionAifWorkflow: (id, transition) => request("/api/aif/workflows/" + encodeURIComponent(id) + "/events", { method: "POST", body: transition }),
