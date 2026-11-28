@@ -1,0 +1,33 @@
+name: SG-AI-UIUX-001 Theme Tests
+
+on:
+  pull_request:
+    branches:
+      - codex/live-enterprise-framework
+    paths:
+      - "live-framework/DESIGN-SYSTEM/**"
+      - "live-framework/index.html"
+      - ".github/workflows/theme-tests.yml"
+  push:
+    branches:
+      - codex/sg-ai-uiux-theme-001
+    paths:
+      - "live-framework/DESIGN-SYSTEM/**"
+      - "live-framework/index.html"
+      - ".github/workflows/theme-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  theme-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run theme preference tests
+        run: node --experimental-default-type=module --test live-framework/DESIGN-SYSTEM/theme-controller.test.mjs
