@@ -27,9 +27,28 @@ test('unknown providers fail closed', () => {
   assert.throws(() => getProvider('unknown-provider'), /Unknown provider/);
 });
 
-test('money movement and live operations are denied', () => {
-  for (const action of ['payment.create', 'payout.create', 'transfer.create', 'trade.execute', 'withdrawal.create', 'sign', 'broadcast']) {
-    const decision = evaluateOperation({ action, environment: 'sandbox' });
+test('money movement and live writes remain denied in every environment', () => {
+  for (const environment of ['sandbox', 'live']) {
+    for (const action of ['payment.create', 'payout.create', 'transfer.create', 'trade.execute', 'withdrawal.create', 'sign', 'broadcast', 'ledger.post', 'invoice.create', 'invoice.update', 'beneficiary.create']) {
+      const decision = evaluateOperation({ action, environment });
+      assert.equal(decision.allowed, false, `${environment}: ${action}`);
+    }
+  }
+});
+
+test('live mode permits only explicitly allowlisted read operations', () => {
+  for (const action of ['accounts.read', 'balances.read', 'transactions.read', 'markets.read', 'customers.read', 'invoices.read', 'payments.status.read']) {
+    const decision = evaluateOperation({ action, environment: 'live' });
+    assert.equal(decision.allowed, true, action);
+    assert.equal(decision.mode, 'live_read_only');
+    assert.equal(decision.externalSideEffect, false);
+    assert.equal(decision.fundsMoved, false);
+  }
+});
+
+test('live mode does not permit local simulation actions', () => {
+  for (const action of ['payments.simulate', 'payouts.simulate']) {
+    const decision = evaluateOperation({ action, environment: 'live' });
     assert.equal(decision.allowed, false, action);
   }
 });
