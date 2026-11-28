@@ -72,6 +72,8 @@ jobs:
       - run: node --check src/aif-runtime.mjs
       - run: node --check src/aif-routes.js
       - run: node --check src/autonomy-orchestrator.mjs
+      - run: node --check src/autonomy-command-routes.mjs
+      - run: node --check src/autonomy-host-adapter.mjs
       - run: node --check src/execution-jobs.mjs
       - run: node --check src/execution-worker.mjs
       - run: node --check src/worker-main.mjs
