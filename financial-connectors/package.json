@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Sandbox-first, least-privilege financial connector registry for Simplicity Global.",
+  "description": "Live-mode, least-privilege financial connector registry with production read-only policy.",
   "scripts": {
     "test": "node --test"
   },
