@@ -111,3 +111,42 @@ test("one-command route fails closed when command interpretation fails", async (
   assert.equal(reply.statusCode, 502);
   assert.equal(result.error, "command_interpretation_failed");
 });
+
+
+test("does not let the language model downgrade a payment capability to read-only", async () => {
+  let executed = false;
+  const adapters = {
+    interpretCommand: async () => ({
+      objective: "Transfer funds",
+      capabilities: ["payments.transfer"],
+      risk: "read_only"
+    }),
+    discoverConnectors: async () => [
+      { id: "bank", provider: "bank", capabilities: ["payments.transfer"], status: "healthy", authorized: true }
+    ],
+    runForeground: async () => { executed = true; }
+  };
+  const { route } = harness(adapters);
+  const reply = replyHarness();
+  const result = await route({ body: { command: "Transfer funds" } }, reply);
+  assert.equal(result.status, "approval_required");
+  assert.equal(executed, false);
+});
+
+test("derives high-impact risk from the objective even if the model omits it", async () => {
+  let executed = false;
+  const adapters = {
+    interpretCommand: async () => ({
+      objective: "Send a payout",
+      capabilities: [],
+      risk: "read_only"
+    }),
+    discoverConnectors: async () => [],
+    runForeground: async () => { executed = true; }
+  };
+  const { route } = harness(adapters);
+  const reply = replyHarness();
+  const result = await route({ body: { command: "Send a payout" } }, reply);
+  assert.equal(result.status, "approval_required");
+  assert.equal(executed, false);
+});
