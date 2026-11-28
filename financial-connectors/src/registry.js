@@ -4,65 +4,65 @@ const providers = [
     name: 'Banklink',
     domain: 'banking',
     lifecycle: 'discovered',
-    environment: 'sandbox',
+    environment: 'live',
     connection: 'not_configured',
-    integrationMode: 'fixture_only',
+    integrationMode: 'live_read_only_pending_connection',
     authentication: 'provider-managed customer authorization; exact method pending provider verification',
     capabilities: ['accounts.read', 'balances.read', 'transactions.read'],
     permissions: ['read:accounts', 'read:balances', 'read:transactions'],
-    notes: 'South African bank-data connector candidate. No bank login, credential, or account data is stored here.'
+    notes: 'South African bank-data connector candidate. Production read-only mode selected; no account is connected and no bank login, credential, or account data is stored here.'
   },
   {
     id: 'paystack',
     name: 'Paystack',
     domain: 'payments',
     lifecycle: 'discovered',
-    environment: 'sandbox',
+    environment: 'live',
     connection: 'not_configured',
-    integrationMode: 'fixture_only',
-    authentication: 'provider-managed sandbox credentials; not configured',
-    capabilities: ['payments.simulate', 'payouts.simulate', 'payments.status.read'],
-    permissions: ['sandbox:payments', 'sandbox:payouts', 'read:payment-status'],
-    notes: 'Sandbox scenario support only. No API requests or financial operations are executed.'
+    integrationMode: 'live_read_only_pending_connection',
+    authentication: 'provider-managed OAuth/API authorization; exact production read scopes pending verification',
+    capabilities: ['payments.status.read'],
+    permissions: ['read:payment-status'],
+    notes: 'Production status-read mode selected. Payment creation, transfers, payouts and settlements remain disabled.'
   },
   {
     id: 'peach-payments',
     name: 'Peach Payments',
     domain: 'payments',
     lifecycle: 'discovered',
-    environment: 'sandbox',
+    environment: 'live',
     connection: 'not_configured',
-    integrationMode: 'fixture_only',
-    authentication: 'provider-managed sandbox credentials; not configured',
-    capabilities: ['payments.simulate', 'payouts.simulate', 'payments.status.read'],
-    permissions: ['sandbox:payments', 'sandbox:payouts', 'read:payment-status'],
-    notes: 'Sandbox scenario support only. Beneficiary validation and provider approval are prerequisites to any future payout integration.'
+    integrationMode: 'live_read_only_pending_connection',
+    authentication: 'provider-managed OAuth/API authorization; exact production read scopes pending verification',
+    capabilities: ['payments.status.read'],
+    permissions: ['read:payment-status'],
+    notes: 'Production status-read mode selected. Payment creation, beneficiary changes and payout initiation remain disabled.'
   },
   {
     id: 'sage-accounting',
     name: 'Sage Accounting',
     domain: 'accounting',
     lifecycle: 'discovered',
-    environment: 'sandbox',
+    environment: 'live',
     connection: 'not_configured',
-    integrationMode: 'fixture_only',
-    authentication: 'provider-managed OAuth/API authorization; exact product and scopes pending verification',
+    integrationMode: 'live_read_only_pending_connection',
+    authentication: 'provider-managed OAuth/API authorization; exact product and production read scopes pending verification',
     capabilities: ['customers.read', 'invoices.read', 'accounts.read', 'transactions.read'],
     permissions: ['read:customers', 'read:invoices', 'read:accounts', 'read:transactions'],
-    notes: 'Read-only accounting connector candidate. No ledger posting or invoice mutation.'
+    notes: 'Production read-only accounting mode selected. No ledger posting or invoice mutation.'
   },
   {
     id: 'luno',
     name: 'Luno',
     domain: 'crypto',
     lifecycle: 'discovered',
-    environment: 'sandbox',
+    environment: 'live',
     connection: 'not_configured',
-    integrationMode: 'fixture_only',
-    authentication: 'provider-managed API authorization; exact sandbox availability and scopes pending verification',
+    integrationMode: 'live_read_only_pending_connection',
+    authentication: 'provider-managed API authorization; exact production read scopes pending verification',
     capabilities: ['markets.read', 'balances.read', 'transactions.read'],
     permissions: ['read:markets', 'read:balances', 'read:transactions'],
-    notes: 'Read-only crypto data candidate. Trading, withdrawals, transfers, signing and broadcasts are disabled.'
+    notes: 'Production read-only crypto mode selected. Trading, deposits, withdrawals, transfers, signing and broadcasts are disabled.'
   }
 ];
 
