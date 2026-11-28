@@ -11,7 +11,8 @@ function harness(adapters, onScopeComplete = () => {}) {
   const requireScope = async (_request, _reply, permission, handler) => {
     assert.equal(permission, "aif:write");
     const result = await handler(client, user, null, scope);
-    onScopeComplete();\n    return result;
+    onScopeComplete();
+    return result;
   };
   registerAutonomyCommandRoutes(app, requireScope, adapters);
   return { route: routes.get("/api/aif/commands"), client, user, scope };
