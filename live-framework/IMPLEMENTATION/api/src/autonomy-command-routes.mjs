@@ -90,7 +90,8 @@ export function registerAutonomyCommandRoutes(app, requireScope, adapters = null
       if (!body || typeof body !== "object" || Array.isArray(body) ||
           Object.keys(body).some(key => !REQUEST_FIELDS.has(key)) ||
           typeof body.command !== "string" || !body.command.trim() || body.command.trim().length > 4000 ||
-          (body.requestedMode !== undefined && !["foreground", "background"].includes(body.requestedMode)) ||\n          (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== "string" || !UUID.test(body.idempotencyKey)))) {
+          (body.requestedMode !== undefined && !["foreground", "background"].includes(body.requestedMode)) ||
+          (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== "string" || !UUID.test(body.idempotencyKey)))) {
         return reply.code(400).send({ error: "invalid_command_request" });
       }
 
