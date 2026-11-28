@@ -4,18 +4,18 @@ import { registerAutonomyCommandRoutes } from "../src/autonomy-command-routes.mj
 
 function harness(adapters, onScopeComplete = () => {}) {
   const routes = new Map();
-  const app = { post: (path, handler) => routes.set(path, handler) };
+  const app = { post: (path, handler) => routes.set("POST " + path, handler), get: (path, handler) => routes.set("GET " + path, handler) };
   const client = { marker: "tenant-client" };
   const user = { userId: "user-1" };
   const scope = { organisationId: "00000000-0000-4000-8000-000000000001", legalEntityId: null };
   const requireScope = async (_request, _reply, permission, handler) => {
-    assert.equal(permission, "aif:write");
+    assert.ok(["aif:write", "aif:read"].includes(permission));
     const result = await handler(client, user, null, scope);
     onScopeComplete();
     return result;
   };
   registerAutonomyCommandRoutes(app, requireScope, adapters);
-  return { route: routes.get("/api/aif/commands"), client, user, scope };
+  return { route: routes.get("POST /api/aif/commands"), statusRoute: routes.get("GET /api/aif/autonomy/status"), client, user, scope };
 }
 
 function replyHarness() {
@@ -199,4 +199,75 @@ test("one-command execution starts only after the organisation-scope transaction
   const reply = replyHarness();
   const result = await route({ body: { command: "Inspect repository" } }, reply);
   assert.equal(result.status, "completed");
+});
+
+
+test("autonomy status reports missing host adapter without exposing configuration", async () => {
+  const { statusRoute } = harness(null);
+  const reply = replyHarness();
+  const result = await statusRoute({}, reply);
+  assert.deepEqual(result, {
+    status: "not_configured",
+    foregroundAvailable: false,
+    backgroundAvailable: false,
+    connectorDiscoveryAvailable: false,
+    approvalVerifierAvailable: false,
+    connectors: { discovered: 0, healthyAuthorized: 0, authorizationRequired: 0 }
+  });
+});
+
+test("autonomy status reports foreground readiness and connector counts", async () => {
+  const adapters = {
+    interpretCommand: async () => ({}),
+    discoverConnectors: async () => [
+      { id: "github", provider: "github", capabilities: ["repository.read"], status: "healthy", authorized: true },
+      { id: "mail", provider: "mail", capabilities: ["mail.send"], status: "healthy", authorized: false },
+      { id: "cloud", provider: "cloud", capabilities: ["cloud.read"], status: "offline", authorized: true }
+    ],
+    runForeground: async () => ({}),
+    verifyApproval: async () => ({})
+  };
+  const { statusRoute } = harness(adapters);
+  const result = await statusRoute({}, replyHarness());
+  assert.equal(result.status, "ready");
+  assert.equal(result.foregroundAvailable, true);
+  assert.equal(result.backgroundAvailable, false);
+  assert.equal(result.connectorDiscoveryAvailable, true);
+  assert.equal(result.approvalVerifierAvailable, true);
+  assert.deepEqual(result.connectors, {
+    discovered: 3,
+    healthyAuthorized: 1,
+    authorizationRequired: 1
+  });
+});
+
+test("autonomy status reports background readiness only when a persistent queue is verified", async () => {
+  const adapters = {
+    interpretCommand: async () => ({}),
+    discoverConnectors: async () => [],
+    runForeground: async () => ({}),
+    isBackgroundWorkerReady: async () => true,
+    enqueueBackground: async () => ({ jobId: "unused" })
+  };
+  const { statusRoute } = harness(adapters);
+  const result = await statusRoute({}, replyHarness());
+  assert.equal(result.status, "ready");
+  assert.equal(result.backgroundAvailable, true);
+});
+
+test("autonomy status fails closed when connector discovery errors", async () => {
+  const adapters = {
+    interpretCommand: async () => ({}),
+    discoverConnectors: async () => { throw new Error("secret provider details"); },
+    runForeground: async () => ({})
+  };
+  const { statusRoute } = harness(adapters);
+  const result = await statusRoute({}, replyHarness());
+  assert.equal(result.status, "degraded");
+  assert.equal(result.connectorDiscoveryAvailable, false);
+  assert.deepEqual(result.connectors, {
+    discovered: 0,
+    healthyAuthorized: 0,
+    authorizationRequired: 0
+  });
 });
