@@ -9,10 +9,12 @@ test("autonomous task console accepts one natural-language command without askin
   assert.match(form, /textarea name="objective"/);
   assert.doesNotMatch(form, /select name="risk"|name="capabilities"/);
   assert.match(form, /Execute command/);
-  assert.match(html, /api\.submitAifCommand\(form\.objective\)/);\n  assert.doesNotMatch(html, /api\.createAifJob\(/);
+  assert.match(html, /api\.submitAifCommand\(form\.objective\)/);
+  assert.doesNotMatch(html, /api\.createAifJob\(/);
 });
 
 test("console explains automatic capability discovery and foreground/background routing", () => {
-  assert.match(html, /discovers authorised capabilities/);\n  assert.match(html, /foreground execution or a verified persistent background worker/);
+  assert.match(html, /discovers authorised capabilities/);
+  assert.match(html, /foreground execution or a verified persistent background worker/);
   assert.match(html, /appropriate approval/);
 });
