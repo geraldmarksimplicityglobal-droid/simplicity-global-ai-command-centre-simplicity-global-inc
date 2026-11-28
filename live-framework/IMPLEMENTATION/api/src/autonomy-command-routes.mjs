@@ -84,6 +84,54 @@ function safeOutcome(outcome) {
  * injected by a trusted server-side host adapter; none are accepted from HTTP.
  */
 export function registerAutonomyCommandRoutes(app, requireScope, adapters = null) {
+  app.get("/api/aif/autonomy/status", async (request, reply) => {
+    const scoped = await requireScope(request, reply, "aif:read", async (_client, user, _membership, scope) => ({
+      userId: user.userId,
+      organisationId: scope.organisationId,
+      legalEntityId: scope.legalEntityId ?? null
+    }));
+    if (reply.sent || !scoped || scoped.forbidden || scoped.unauthorized) return scoped;
+
+    const foregroundAvailable = Boolean(
+      adapters &&
+      typeof adapters.interpretCommand === "function" &&
+      typeof adapters.discoverConnectors === "function" &&
+      typeof adapters.runForeground === "function"
+    );
+    const approvalVerifierAvailable = Boolean(adapters && typeof adapters.verifyApproval === "function");
+    const base = {
+      status: adapters ? "degraded" : "not_configured",
+      foregroundAvailable,
+      backgroundAvailable: false,
+      connectorDiscoveryAvailable: false,
+      approvalVerifierAvailable,
+      connectors: { discovered: 0, healthyAuthorized: 0, authorizationRequired: 0 }
+    };
+    if (!foregroundAvailable) return base;
+
+    const context = Object.freeze(scoped);
+    try {
+      const inventory = safeConnectorInventory(await adapters.discoverConnectors(context));
+      base.connectorDiscoveryAvailable = true;
+      base.connectors = {
+        discovered: inventory.length,
+        healthyAuthorized: inventory.filter(item => item.status === "healthy" && item.authorized).length,
+        authorizationRequired: inventory.filter(item => item.status === "healthy" && !item.authorized).length
+      };
+      if (typeof adapters.isBackgroundWorkerReady === "function" &&
+          typeof adapters.enqueueBackground === "function") {
+        try {
+          base.backgroundAvailable = await adapters.isBackgroundWorkerReady(context) === true;
+        } catch {
+          base.backgroundAvailable = false;
+        }
+      }
+      base.status = "ready";
+      return base;
+    } catch {
+      return base;
+    }
+  });
   app.post("/api/aif/commands", async (request, reply) => {
     const body = request.body;
     if (!body || typeof body !== "object" || Array.isArray(body) ||
