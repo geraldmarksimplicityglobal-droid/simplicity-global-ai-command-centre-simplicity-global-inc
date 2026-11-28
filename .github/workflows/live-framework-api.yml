@@ -7,6 +7,7 @@ on:
       - "live-framework/IMPLEMENTATION/web/**"
       - "live-framework/IMPLEMENTATION/identity/**"
       - "live-framework/index.html"
+      - "live-framework/DESIGN-SYSTEM/**"
       - "live-framework/IMPLEMENTATION/schema.postgresql.sql"
       - "live-framework/IMPLEMENTATION/security-and-rls.sql"
       - "live-framework/IMPLEMENTATION/runtime-grants.template.sql"
@@ -20,6 +21,7 @@ on:
       - "live-framework/IMPLEMENTATION/web/**"
       - "live-framework/IMPLEMENTATION/identity/**"
       - "live-framework/index.html"
+      - "live-framework/DESIGN-SYSTEM/**"
       - "live-framework/IMPLEMENTATION/schema.postgresql.sql"
       - "live-framework/IMPLEMENTATION/security-and-rls.sql"
       - "live-framework/IMPLEMENTATION/runtime-grants.template.sql"
@@ -63,6 +65,8 @@ jobs:
       - run: node --check ../web/github-enterprise-login.js
       - run: node --check ../web/auth-config.js
       - run: npm test
+      - name: Test AI UI theme controller
+        run: node --test ../../DESIGN-SYSTEM/theme-controller.test.mjs
       - name: Apply migrations to ephemeral PostgreSQL
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../schema.postgresql.sql
