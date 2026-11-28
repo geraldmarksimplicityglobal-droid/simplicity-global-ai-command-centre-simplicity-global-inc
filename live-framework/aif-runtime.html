@@ -137,6 +137,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"
 let selectedOrganisation = "";
 let api = null;
 let pendingCommandIdempotencyKey = null;
+let pendingCommandText = null;
 
 const configured = Boolean(SG_AUTH_CONFIG.apiBaseUrl && SG_AUTH_CONFIG.issuer && SG_AUTH_CONFIG.clientId);
 if (configured) {
@@ -221,7 +222,10 @@ $("job-form").addEventListener("submit", async event => {
   try {
     if (!api || !selectedOrganisation) throw new Error("Authenticate and select an organisation first.");
     const form = Object.fromEntries(new FormData(formElement));
-    pendingCommandIdempotencyKey ||= crypto.randomUUID();
+    if (!pendingCommandIdempotencyKey || pendingCommandText !== form.objective) {
+      pendingCommandIdempotencyKey = crypto.randomUUID();
+      pendingCommandText = form.objective;
+    }
     const result = await api.submitAifCommand(form.objective, undefined, pendingCommandIdempotencyKey);
     const details = [
       "Task status: " + result.status,
@@ -233,6 +237,7 @@ $("job-form").addEventListener("submit", async event => {
     $("job-message").textContent = details.join(" · ");
     if (result.status === "completed" || result.status === "queued") {
       pendingCommandIdempotencyKey = null;
+      pendingCommandText = null;
       formElement.reset();
     }
     await loadAll();
