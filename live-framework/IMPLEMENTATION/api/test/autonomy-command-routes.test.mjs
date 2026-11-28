@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { registerAutonomyCommandRoutes } from "../src/autonomy-command-routes.mjs";
 
-function harness(adapters) {
+function harness(adapters, onScopeComplete = () => {}) {
   const routes = new Map();
   const app = { post: (path, handler) => routes.set(path, handler) };
   const client = { marker: "tenant-client" };
@@ -10,7 +10,7 @@ function harness(adapters) {
   const scope = { organisationId: "00000000-0000-4000-8000-000000000001", legalEntityId: null };
   const requireScope = async (_request, _reply, permission, handler) => {
     assert.equal(permission, "aif:write");
-    return handler(client, user, null, scope);
+    const result = await handler(client, user, null, scope);\n    onScopeComplete();\n    return result;
   };
   registerAutonomyCommandRoutes(app, requireScope, adapters);
   return { route: routes.get("/api/aif/commands"), client, user, scope };
@@ -21,7 +21,7 @@ function replyHarness() {
     statusCode: 200,
     payload: null,
     code(value) { this.statusCode = value; return this; },
-    send(value) { this.payload = value; return value; }
+    send(value) { this.payload = value; this.sent = true; return value; }
   };
 }
 
@@ -180,4 +180,21 @@ test("one-command route rejects malformed idempotency keys", async () => {
   const result = await route({ body: { command: "Inspect repository", idempotencyKey: "not-a-uuid" } }, reply);
   assert.equal(reply.statusCode, 400);
   assert.equal(result.error, "invalid_command_request");
+});
+
+
+test("one-command execution starts only after the organisation-scope transaction has completed", async () => {
+  let scopeComplete = false;
+  const adapters = {
+    interpretCommand: async () => {
+      assert.equal(scopeComplete, true);
+      return { objective: "Inspect repository", capabilities: [], risk: "read_only" };
+    },
+    discoverConnectors: async () => [],
+    runForeground: async () => ({ summary: "done" })
+  };
+  const { route } = harness(adapters, () => { scopeComplete = true; });
+  const reply = replyHarness();
+  const result = await route({ body: { command: "Inspect repository" } }, reply);
+  assert.equal(result.status, "completed");
 });
