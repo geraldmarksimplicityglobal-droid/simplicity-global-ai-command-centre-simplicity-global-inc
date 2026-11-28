@@ -15,19 +15,19 @@ const RISK_ORDER = Object.freeze({
 
 function inferMinimumRisk(objective, capabilities) {
   const evidence = [objective, ...capabilities].join(" ").toLowerCase();
-  if (/\\b(delete|destroy|purge|erase|drop|wipe|truncate)\\b/.test(evidence) ||
+  if (/\b(delete|destroy|purge|erase|drop|wipe|truncate)\b/.test(evidence) ||
       /(^|[._:-])(delete|destroy|purge|erase|drop|wipe|truncate)([._:-]|$)/.test(evidence)) {
     return "destructive";
   }
-  if (/\\b(deploy|release|publish|provision|change dns|modify dns)\\b/.test(evidence) ||
+  if (/\b(deploy|release|publish|provision|change dns|modify dns)\b/.test(evidence) ||
       /(^|[._:-])(deploy|release|provision)([._:-]|$)/.test(evidence)) {
     return "production";
   }
-  if (/\\b(pay|pay out|payout|transfer funds|withdraw|deposit funds|trade|swap|bridge|mint|burn|redeem|send a payment)\\b/.test(evidence) ||
+  if (/\b(pay|pay out|payout|transfer funds|withdraw|deposit funds|trade|swap|bridge|mint|burn|redeem|send a payment)\b/.test(evidence) ||
       /(^|[._:-])(transfer|payout|withdraw|deposit|trade|swap|bridge|mint|burn|redeem|wallet.sign)([._:-]|$)/.test(evidence)) {
     return "financial";
   }
-  if (/\\b(write|send|create|update|modify|rotate|revoke|grant|invite|commit|publish|administer)\\b/.test(evidence) ||
+  if (/\b(write|send|create|update|modify|rotate|revoke|grant|invite|commit|publish|administer)\b/.test(evidence) ||
       /(^|[._:-])(write|send|create|update|modify|rotate|revoke|grant|invite|admin)([._:-]|$)/.test(evidence)) {
     return "external_write";
   }
