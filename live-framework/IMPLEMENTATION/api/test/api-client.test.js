@@ -134,3 +134,28 @@ test("autonomous job client queues, lists and cancels jobs through organisation-
   assert.equal(calls[2].url, "https://api.example.test/api/aif/jobs/job-1/cancel");
   assert.equal(calls[2].options.method, "POST");
 });
+
+
+test("one-command client submits only the natural-language command and optional execution mode", async () => {
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ status: "completed", executionMode: "foreground" }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const api = createFrameworkApi({
+    baseUrl: "https://api.example.test/",
+    getAccessToken: () => "test-access-token-value-123456",
+    getOrganisationId: () => "org-123"
+  });
+  const result = await api.submitAifCommand("Inspect the authorised repository", "foreground");
+  assert.equal(result.status, "completed");
+  assert.equal(captured.url, "https://api.example.test/api/aif/commands");
+  assert.equal(captured.options.method, "POST");
+  assert.deepEqual(JSON.parse(captured.options.body), {
+    command: "Inspect the authorised repository",
+    requestedMode: "foreground"
+  });
+  assert.equal(captured.options.headers["x-organisation-id"], "org-123");
+});
