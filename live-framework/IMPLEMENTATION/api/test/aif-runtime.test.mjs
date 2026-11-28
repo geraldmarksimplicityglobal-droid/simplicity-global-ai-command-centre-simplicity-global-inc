@@ -151,7 +151,7 @@ test("AIF console exposes a one-command autonomous form with worker-state disclo
   assert.match(html, /id="job-form"/);
   assert.match(html, /id="job-json"/);
   assert.match(html, /foreground execution or a verified persistent background worker/i);
-  assert.match(html, /api\.createAifJob/);
+  assert.match(html, /api\.submitAifCommand/);
   assert.match(client, /submitAifCommand:/);
   assert.match(client, /listAifJobs:/);
   assert.match(client, /cancelAifJob:/);
