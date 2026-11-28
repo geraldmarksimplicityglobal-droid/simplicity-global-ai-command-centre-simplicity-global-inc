@@ -104,7 +104,7 @@ test("one-command route queues only when host confirms a durable worker", async 
 });
 
 test("one-command route fails closed when command interpretation fails", async () => {
-  const adapters = { interpretCommand: async () => { throw new Error("provider detail must not leak"); } };
+  const adapters = {\n    interpretCommand: async () => { throw new Error("provider detail must not leak"); },\n    discoverConnectors: async () => [],\n    runForeground: async () => ({ summary: "unused" })\n  };
   const { route } = harness(adapters);
   const reply = replyHarness();
   const result = await route({ body: { command: "Do the work" } }, reply);
