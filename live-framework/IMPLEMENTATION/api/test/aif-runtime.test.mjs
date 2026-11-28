@@ -144,15 +144,15 @@ test("autonomous background job routes are scoped and never expose a financial e
   assert.doesNotMatch(routes, /payments\.execute_approved/);
 });
 
-test("AIF console exposes a one-command background job form with worker-state disclosure", async () => {
+test("AIF console exposes a one-command autonomous form with worker-state disclosure", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../../../aif-runtime.html", import.meta.url), "utf8");
   const client = await readFile(new URL("../../web/api-client.js", import.meta.url), "utf8");
   assert.match(html, /id="job-form"/);
   assert.match(html, /id="job-json"/);
-  assert.match(html, /a deployed worker is required before queued work can execute/i);
+  assert.match(html, /foreground execution or a verified persistent background worker/i);
   assert.match(html, /api\.createAifJob/);
-  assert.match(client, /createAifJob:/);
+  assert.match(client, /submitAifCommand:/);
   assert.match(client, /listAifJobs:/);
   assert.match(client, /cancelAifJob:/);
 });
@@ -164,5 +164,5 @@ test("AIF console inline module script parses after the import declarations are 
   assert.ok(match, "AIF console module script exists");
   const source = match[1].replace(/^import .*;\s*/gm, "");
   assert.doesNotThrow(() => new Function(source));
-  assert.match(source, /pendingJobIdempotencyKey/);
+  assert.match(source, /pendingCommandIdempotencyKey/);
 });
