@@ -133,6 +133,7 @@ export function createFrameworkApi({
     listIncidents: () => request("/api/incidents"),
     listAuditEvents: () => request("/api/audit-events"),
     getAifRuntime: () => request("/api/aif/runtime"),
+    getAutonomyStatus: () => request("/api/aif/autonomy/status"),
     listAifWorkflows: limit => request("/api/aif/workflows" + (limit ? "?limit=" + encodeURIComponent(limit) : "")),
     createAifWorkflow: workflow => request("/api/aif/workflows", { method: "POST", body: workflow }),
     listAifJobs: limit => request("/api/aif/jobs" + (limit ? "?limit=" + encodeURIComponent(limit) : "")),
