@@ -1,39 +1,41 @@
 # SG Financial Connectors
 
-Sandbox-first connector catalogue for Simplicity Global.
+Live-mode connector registry for Simplicity Global, configured for **production read-only access only**.
 
 ## Recommended integration batch
 
-| Provider | Domain | Initial capability boundary | Current state |
+| Provider | Domain | Live-mode capability boundary | Current state |
 | --- | --- | --- | --- |
-| Banklink | South African banking data | Synthetic account, balance and transaction reads | Discovered; fixture only |
-| Paystack | Payments and payouts | Local payment/payout scenario simulation | Discovered; fixture only |
-| Peach Payments | Payments and payouts | Local payment/payout scenario simulation | Discovered; fixture only |
-| Sage Accounting | Accounting | Synthetic customer, invoice, account and transaction reads | Discovered; fixture only |
-| Luno | Crypto | Synthetic market, balance and transaction reads | Discovered; fixture only |
+| Banklink | South African banking data | Accounts, balances and transaction reads | Discovered; not connected |
+| Paystack | Payments and payouts | Payment-status reads only | Discovered; not connected |
+| Peach Payments | Payments and payouts | Payment-status reads only | Discovered; not connected |
+| Sage Accounting | Accounting | Customers, invoices, accounts and transaction reads | Discovered; not connected |
+| Luno | Crypto | Markets, balances and transaction reads | Discovered; not connected |
 
 ## What is implemented
 
-- A provider-neutral registry with lifecycle and connection states.
-- A default-deny policy for financial writes, transfers, trading, withdrawals, signing and broadcasts.
-- Synthetic local fixtures for sandbox development.
+- A provider-neutral registry with independent lifecycle and connection states.
+- Live environment policy for an explicit allowlist of read-only operations.
+- Default-deny controls for payments, payouts, transfers, trades, withdrawals, signing, broadcasts, beneficiary changes and ledger writes.
+- Local synthetic fixtures retained for offline development and tests.
 - A Node.js 22 test suite.
 
-## Important environment distinction
+## Live mode does not mean connected
 
-The word `sandbox` in this package currently means **local synthetic fixtures and simulations**. It does not mean a provider account is connected, a provider sandbox is authenticated, or an API request has been made. No live or sandbox provider credentials are configured.
+`environment: live` selects the production-read-only policy. Every provider remains `lifecycle: discovered` and `connection: not_configured`. No provider-specific network client, OAuth session, production credential, or API request is implemented or configured. Therefore, this package does **not** currently retrieve live provider data and must not be represented as connected or operational.
 
 ## Safety guarantees
 
-- No network client or provider API request is implemented.
+- Production policy allows only the explicit read-only action allowlist.
+- All financial writes and irreversible actions are denied in every environment.
 - No credentials, access tokens, bank login details or wallet secrets are accepted or stored.
-- All financial writes and irreversible actions are denied.
 - Local fixtures explicitly report `externalSideEffect: false` and `fundsMoved: false`.
-- Unknown providers, resources and actions fail closed.
+- Unknown providers, resources, actions and environments fail closed.
+- Existing production resources are not modified by this package.
 
 ## Next integration gate
 
-Before adding a provider-specific sandbox adapter, verify its official API specification, supported South African product/region, sandbox availability, authentication flow, exact least-privilege scopes, rate limits, webhook signature requirements and data-retention terms. Then obtain provider-specific authorization through the provider's secure connection flow. Keep the adapter read-only until its own tests and security review pass.
+For each provider, independently verify the official production API, South African product/region eligibility, exact read-only scopes, authentication flow, rate limits, webhook requirements and data-retention terms. Obtain account authorization through the provider's secure OAuth or connection flow. Implement and security-review a provider adapter before marking it connected. Payment initiation, payout, trading, withdrawal and ledger-write capabilities require a separate explicit transaction authorization and remain disabled.
 
 ## Development
 
