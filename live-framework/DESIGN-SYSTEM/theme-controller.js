@@ -32,13 +32,17 @@ export function writeThemePreference(preference, storage) {
 export function initThemeController({
   documentRef = document,
   windowRef = window,
-  storage = windowRef.localStorage
+  storage
 } = {}) {
+  let safeStorage = storage;
+  if (safeStorage === undefined) {
+    try { safeStorage = windowRef.localStorage; } catch { safeStorage = null; }
+  }
   const root = documentRef.documentElement;
   const toggle = documentRef.getElementById("themeToggle");
   const themeColor = documentRef.querySelector('meta[name="theme-color"]');
   const media = windowRef.matchMedia?.("(prefers-color-scheme: dark)");
-  let preference = readThemePreference(storage);
+  let preference = readThemePreference(safeStorage);
 
   const apply = () => {
     const resolved = resolveTheme(preference, media?.matches === true);
@@ -58,7 +62,7 @@ export function initThemeController({
     toggle.addEventListener("click", () => {
       const next = { system: "dark", dark: "light", light: "system" };
       preference = next[preference] || "system";
-      writeThemePreference(preference, storage);
+      writeThemePreference(preference, safeStorage);
       apply();
     });
   }
