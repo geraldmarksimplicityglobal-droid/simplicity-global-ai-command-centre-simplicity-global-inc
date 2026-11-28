@@ -27,13 +27,27 @@ const BLOCKED_ACTIONS = new Set([
   'beneficiary.create'
 ]);
 
-export function evaluateOperation({ action, environment = 'sandbox' } = {}) {
-  if (environment !== 'sandbox') {
-    return { allowed: false, reason: 'Only local sandbox mode is enabled.' };
-  }
+export function evaluateOperation({ action, environment = 'live' } = {}) {
   if (BLOCKED_ACTIONS.has(action)) {
     return { allowed: false, reason: 'Financial writes and irreversible actions are disabled.' };
   }
+
+  if (environment === 'live') {
+    if (READ_ONLY_ACTIONS.has(action)) {
+      return {
+        allowed: true,
+        mode: 'live_read_only',
+        externalSideEffect: false,
+        fundsMoved: false
+      };
+    }
+    return { allowed: false, reason: 'Live mode permits only explicitly allowlisted read operations.' };
+  }
+
+  if (environment !== 'sandbox') {
+    return { allowed: false, reason: 'Unknown environment; default deny.' };
+  }
+
   if (SIMULATION_ACTIONS.has(action)) {
     return { allowed: true, mode: 'local_simulation', externalSideEffect: false, fundsMoved: false };
   }
