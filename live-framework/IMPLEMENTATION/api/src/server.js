@@ -6,6 +6,8 @@ import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { isUuid, selectMembership, hasPermission } from "./scope.js";
 import { registerAifRoutes } from "./aif-routes.js";
+import { registerAutonomyCommandRoutes } from "./autonomy-command-routes.mjs";
+import { loadAutonomyHostAdapter } from "./autonomy-host-adapter.mjs";
 
 const { Pool } = pg;
 for (const key of ["DATABASE_URL", "OIDC_ISSUER", "OIDC_JWKS_URL", "OIDC_AUDIENCE"]) {
@@ -202,6 +204,8 @@ app.get("/api/audit-events", async (request, reply) => requireScope(request, rep
 }));
 
 await registerAifRoutes(app, requireScope);
+const autonomyAdapters = await loadAutonomyHostAdapter();
+registerAutonomyCommandRoutes(app, requireScope, autonomyAdapters);
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "request_failed");
