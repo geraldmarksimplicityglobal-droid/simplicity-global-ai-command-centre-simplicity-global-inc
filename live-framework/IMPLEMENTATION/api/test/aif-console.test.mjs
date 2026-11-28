@@ -9,7 +9,7 @@ test("autonomous task console accepts one natural-language command without askin
   assert.match(form, /textarea name="objective"/);
   assert.doesNotMatch(form, /select name="risk"|name="capabilities"/);
   assert.match(form, /Execute command/);
-  assert.match(html, /api\.submitAifCommand\(form\.objective\)/);
+  assert.match(html, /api\.submitAifCommand\(form\.objective, undefined, pendingCommandIdempotencyKey\)/);
   assert.doesNotMatch(html, /api\.createAifJob\(/);
 });
 
