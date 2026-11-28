@@ -161,3 +161,24 @@ test("one-command client submits only the natural-language command and optional 
   });
   assert.equal(captured.options.headers["x-organisation-id"], "org-123");
 });
+
+
+test("autonomy readiness client uses authenticated organisation-scoped status endpoint", async () => {
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ status: "ready", foregroundAvailable: true }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const api = createFrameworkApi({
+    baseUrl: "https://api.example.test/",
+    getAccessToken: () => "test-access-token-value-123456",
+    getOrganisationId: () => "org-123"
+  });
+  const result = await api.getAutonomyStatus();
+  assert.equal(result.status, "ready");
+  assert.equal(captured.url, "https://api.example.test/api/aif/autonomy/status");
+  assert.equal(captured.options.headers["x-organisation-id"], "org-123");
+  assert.equal(captured.options.method, "GET");
+});
