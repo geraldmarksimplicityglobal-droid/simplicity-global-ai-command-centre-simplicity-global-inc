@@ -20,9 +20,9 @@ export function readThemePreference(storage) {
 }
 
 export function writeThemePreference(preference, storage) {
-  if (!isThemePreference(preference)) return false;
+  if (!isThemePreference(preference) || !storage) return false;
   try {
-    storage?.setItem(THEME_STORAGE_KEY, preference);
+    storage.setItem(THEME_STORAGE_KEY, preference);
     return true;
   } catch {
     return false;
@@ -78,7 +78,7 @@ export function initThemeController({
     setPreference: (next) => {
       if (!isThemePreference(next)) return false;
       preference = next;
-      writeThemePreference(preference, storage);
+      writeThemePreference(preference, safeStorage);
       apply();
       return true;
     }
