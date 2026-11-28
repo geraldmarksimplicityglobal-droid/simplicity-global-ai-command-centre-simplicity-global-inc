@@ -34,6 +34,12 @@
 </section>
 
 <section class="panel">
+ <div class="row"><h2 style="flex:2">Autonomy readiness</h2><span id="autonomy-status-state" class="status warn">Not checked</span></div>
+ <p class="small">Live, organisation-scoped readiness from the API host. A ready state confirms the configured host adapters and connector inventory responded; it does not mean every provider is connected or that production actions are enabled.</p>
+ <pre id="autonomy-status-json">Readiness has not been checked.</pre>
+</section>
+
+<section class="panel">
  <div class="row"><h2 style="flex:2">One-command autonomous task</h2><button class="btn" id="reload-jobs">Refresh jobs</button></div>
  <p class="small">Enter the outcome once. The trusted host adapter interprets the request, discovers authorised capabilities, applies risk controls and selects foreground execution or a verified persistent background worker. If a connector, the appropriate approval or background runtime is unavailable, the system reports the exact blocker rather than pretending to complete the task.</p>
  <form id="job-form">
@@ -178,10 +184,20 @@ async function loadAll() {
   if (!api || !selectedOrganisation) return;
   clearError();
   const results = await Promise.allSettled([
-    api.getAifRuntime(), api.listAifWorkflows(), api.listAifJobs(), api.listAifMemory(),
+    api.getAifRuntime(), api.getAutonomyStatus(), api.listAifWorkflows(), api.listAifJobs(), api.listAifMemory(),
     api.listAifPlugins(), api.listAifConfigurations(), api.listFinancialRouteDecisions()
   ]);
-  const [runtime, workflows, jobs, memory, plugins, configs, routes] = results;
+  const [runtime, autonomy, workflows, jobs, memory, plugins, configs, routes] = results;
+  if (autonomy.status === "fulfilled") {
+    const state = autonomy.value.status;
+    $("autonomy-status-state").textContent = state === "ready" ? "Host ready" : state === "degraded" ? "Degraded" : "Not configured";
+    $("autonomy-status-state").className = "status " + (state === "ready" ? "ok" : "warn");
+    showJson("autonomy-status-json", autonomy.value);
+  } else {
+    $("autonomy-status-state").textContent = "Unavailable";
+    $("autonomy-status-state").className = "status bad";
+    $("autonomy-status-json").textContent = autonomy.reason.message;
+  }
   if (runtime.status === "fulfilled") {
     $("runtime-state").textContent = "Persistent API reachable · " + runtime.value.persistence + " · " + runtime.value.runtimeMode;
     showJson("runtime-json", runtime.value);
