@@ -38,6 +38,7 @@ Use test-only values in a local ignored environment file. Do not point this scaf
 - GET /api/incidents
 - GET /api/audit-events
 - GET /api/aif/runtime
+- GET /api/aif/autonomy/status (authenticated, organisation-scoped readiness; no secrets returned)
 - GET/POST /api/aif/jobs (durable queue; read-only/reversible jobs only)
 - POST /api/aif/jobs/:id/cancel (requester may cancel their own queued job)
 - GET/POST /api/aif/workflows
