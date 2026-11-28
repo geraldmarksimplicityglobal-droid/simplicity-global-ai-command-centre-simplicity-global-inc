@@ -10,10 +10,11 @@ test('provider sandbox availability reflects documented provider environments', 
   assert.equal(getProvider('luno').providerSandbox, 'not_documented');
 });
 
-test('fixture-only state is not reported as an authenticated provider connection', () => {
+test('live-read-only mode is not reported as an authenticated provider connection', () => {
   for (const provider of ['banklink', 'paystack', 'peach-payments', 'sage-accounting', 'luno']) {
     const record = getProvider(provider);
-    assert.equal(record.integrationMode, 'fixture_only');
+    assert.equal(record.environment, 'live');
+    assert.equal(record.integrationMode, 'live_read_only_pending_connection');
     assert.equal(record.connection, 'not_configured');
     assert.equal(record.providerConnected, false);
   }
