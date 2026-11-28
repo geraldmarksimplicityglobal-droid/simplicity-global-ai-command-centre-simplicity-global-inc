@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { executeAutonomousTask } from "./autonomy-orchestrator.mjs";
 
-const REQUEST_FIELDS = new Set(["command", "requestedMode"]);
+const REQUEST_FIELDS = new Set(["command", "requestedMode", "idempotencyKey"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INTERPRETATION_FIELDS = new Set([
   "objective", "capabilities", "risk", "estimatedDurationMinutes"
 ]);
@@ -89,7 +90,7 @@ export function registerAutonomyCommandRoutes(app, requireScope, adapters = null
       if (!body || typeof body !== "object" || Array.isArray(body) ||
           Object.keys(body).some(key => !REQUEST_FIELDS.has(key)) ||
           typeof body.command !== "string" || !body.command.trim() || body.command.trim().length > 4000 ||
-          (body.requestedMode !== undefined && !["foreground", "background"].includes(body.requestedMode))) {
+          (body.requestedMode !== undefined && !["foreground", "background"].includes(body.requestedMode)) ||\n          (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== "string" || !UUID.test(body.idempotencyKey)))) {
         return reply.code(400).send({ error: "invalid_command_request" });
       }
 
@@ -127,7 +128,7 @@ export function registerAutonomyCommandRoutes(app, requireScope, adapters = null
         return reply.code(502).send({ error: "invalid_command_interpretation" });
       }
 
-      const operationId = randomUUID();
+      const operationId = body.idempotencyKey ?? randomUUID();
       const risk = conservativeRisk(interpreted.risk, interpreted.objective, interpreted.capabilities);
       let backgroundReady = false;
       if (typeof adapters.isBackgroundWorkerReady === "function" &&
