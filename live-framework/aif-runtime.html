@@ -34,12 +34,12 @@
 </section>
 
 <section class="panel">
- <div class="row"><h2 style="flex:2">One-command background task</h2><button class="btn" id="reload-jobs">Refresh jobs</button></div>
- <p class="small">Enter the outcome once. GEN SYSTEM handles capability discovery and risk classification in its trusted worker adapter. The queue is restricted to read-only and reversible tasks; if a command requires higher-risk access, the worker must stop and request the appropriate approval instead of executing it. A deployed worker is required before queued work can execute.</p>
+ <div class="row"><h2 style="flex:2">One-command autonomous task</h2><button class="btn" id="reload-jobs">Refresh jobs</button></div>
+ <p class="small">Enter the outcome once. The trusted host adapter interprets the request, discovers authorised capabilities, applies risk controls and selects foreground execution or a verified persistent background worker. If a connector, approval or background runtime is unavailable, the system reports the exact blocker rather than pretending to complete the task.</p>
  <form id="job-form">
   <div class="field"><label>What should GEN SYSTEM complete?</label><textarea name="objective" required maxlength="4000" placeholder="One command — describe the finished outcome you want"></textarea></div>
   <div class="field"><label>Execution</label><input value="Automatic · foreground or background as available" disabled></div>
-  <button class="btn primary" type="submit">Queue command</button>
+  <button class="btn primary" type="submit">Execute command</button>
  </form>
  <div id="job-message" class="small">No task submitted.</div>
  <pre id="job-json">No jobs loaded.</pre>
@@ -136,7 +136,7 @@ const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selectedOrganisation = "";
 let api = null;
-let pendingJobIdempotencyKey = null;
+
 const configured = Boolean(SG_AUTH_CONFIG.apiBaseUrl && SG_AUTH_CONFIG.issuer && SG_AUTH_CONFIG.clientId);
 if (configured) {
   api = createFrameworkApi({
@@ -220,19 +220,19 @@ $("job-form").addEventListener("submit", async event => {
   try {
     if (!api || !selectedOrganisation) throw new Error("Authenticate and select an organisation first.");
     const form = Object.fromEntries(new FormData(formElement));
-    pendingJobIdempotencyKey ||= crypto.randomUUID();
-    const result = await api.createAifJob({
-      objective: form.objective,
-      capabilities: [],
-      risk: "read_only",
-      idempotencyKey: pendingJobIdempotencyKey
-    });
-    pendingJobIdempotencyKey = null;
-    $("job-message").textContent = "Job persisted: " + result.data.id + " · " + result.data.status + ". Execution requires an authorised background worker.";
-    formElement.reset();
+    const result = await api.submitAifCommand(form.objective);
+    const details = [
+      "Task status: " + result.status,
+      result.executionMode ? "Mode: " + result.executionMode : null,
+      result.jobId ? "Job: " + result.jobId : null,
+      result.resultSummary || null,
+      result.requiresUserAction ? "A connector, approval or runtime action is required." : null
+    ].filter(Boolean);
+    $("job-message").textContent = details.join(" · ");
+    if (result.status === "completed" || result.status === "queued") formElement.reset();
     await loadAll();
   } catch (error) {
-    $("job-message").textContent = error.message + (pendingJobIdempotencyKey ? " Retry will reuse the same idempotency key." : "");
+    $("job-message").textContent = error.message + " Check task status before retrying if the execution outcome is uncertain.";
   } finally { submitButton.disabled = false; }
 });
 $("workflow-form").addEventListener("submit", async event => {
