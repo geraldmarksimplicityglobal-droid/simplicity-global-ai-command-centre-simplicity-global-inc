@@ -136,6 +136,7 @@ const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selectedOrganisation = "";
 let api = null;
+let pendingCommandIdempotencyKey = null;
 
 const configured = Boolean(SG_AUTH_CONFIG.apiBaseUrl && SG_AUTH_CONFIG.issuer && SG_AUTH_CONFIG.clientId);
 if (configured) {
@@ -220,7 +221,8 @@ $("job-form").addEventListener("submit", async event => {
   try {
     if (!api || !selectedOrganisation) throw new Error("Authenticate and select an organisation first.");
     const form = Object.fromEntries(new FormData(formElement));
-    const result = await api.submitAifCommand(form.objective);
+    pendingCommandIdempotencyKey ||= crypto.randomUUID();
+    const result = await api.submitAifCommand(form.objective, undefined, pendingCommandIdempotencyKey);
     const details = [
       "Task status: " + result.status,
       result.executionMode ? "Mode: " + result.executionMode : null,
@@ -229,10 +231,13 @@ $("job-form").addEventListener("submit", async event => {
       result.requiresUserAction ? "A connector, approval or runtime action is required." : null
     ].filter(Boolean);
     $("job-message").textContent = details.join(" · ");
-    if (result.status === "completed" || result.status === "queued") formElement.reset();
+    if (result.status === "completed" || result.status === "queued") {
+      pendingCommandIdempotencyKey = null;
+      formElement.reset();
+    }
     await loadAll();
   } catch (error) {
-    $("job-message").textContent = error.message + " Check task status before retrying if the execution outcome is uncertain.";
+    $("job-message").textContent = error.message + (pendingCommandIdempotencyKey ? " Retry will reuse the same operation ID; check status before starting a new command." : " Check task status before retrying if the execution outcome is uncertain.");
   } finally { submitButton.disabled = false; }
 });
 $("workflow-form").addEventListener("submit", async event => {
