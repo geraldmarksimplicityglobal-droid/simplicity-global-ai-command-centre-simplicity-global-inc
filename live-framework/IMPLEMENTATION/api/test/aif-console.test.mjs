@@ -8,11 +8,11 @@ test("autonomous task console accepts one natural-language command without askin
   const form = html.match(/<form id="job-form">([\s\S]*?)<\/form>/)?.[1] ?? "";
   assert.match(form, /textarea name="objective"/);
   assert.doesNotMatch(form, /select name="risk"|name="capabilities"/);
-  assert.match(form, /Queue command/);
-  assert.match(html, /risk: "read_only"/);
+  assert.match(form, /Execute command/);
+  assert.match(html, /api\.submitAifCommand\(form\.objective\)/);\n  assert.doesNotMatch(html, /api\.createAifJob\(/);
 });
 
-test("console explains that the worker reclassifies commands and blocks higher-risk work pending approval", () => {
-  assert.match(html, /risk classification/);
+test("console explains automatic capability discovery and foreground/background routing", () => {
+  assert.match(html, /discovers authorised capabilities/);\n  assert.match(html, /foreground execution or a verified persistent background worker/);
   assert.match(html, /appropriate approval/);
 });
