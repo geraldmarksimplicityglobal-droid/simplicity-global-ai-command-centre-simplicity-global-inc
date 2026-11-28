@@ -133,8 +133,19 @@ export function createFrameworkApi({
     listIncidents: () => request("/api/incidents"),
     listAuditEvents: () => request("/api/audit-events"),
     getAifRuntime: () => request("/api/aif/runtime"),
+    getAutonomyStatus: () => request("/api/aif/autonomy/status"),
     listAifWorkflows: limit => request("/api/aif/workflows" + (limit ? "?limit=" + encodeURIComponent(limit) : "")),
     createAifWorkflow: workflow => request("/api/aif/workflows", { method: "POST", body: workflow }),
+    listAifJobs: limit => request("/api/aif/jobs" + (limit ? "?limit=" + encodeURIComponent(limit) : "")),
+    createAifJob: job => request("/api/aif/jobs", { method: "POST", body: job }),
+    submitAifCommand: (command, requestedMode, idempotencyKey) => request("/api/aif/commands", {
+      method: "POST", body: {
+        command,
+        ...(requestedMode ? { requestedMode } : {}),
+        ...(idempotencyKey ? { idempotencyKey } : {})
+      }
+    }),
+    cancelAifJob: id => request("/api/aif/jobs/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }),
     getAifWorkflow: id => request("/api/aif/workflows/" + encodeURIComponent(id)),
     transitionAifWorkflow: (id, transition) => request("/api/aif/workflows/" + encodeURIComponent(id) + "/events", { method: "POST", body: transition }),
     saveAifCheckpoint: (id, checkpoint) => request("/api/aif/workflows/" + encodeURIComponent(id) + "/checkpoints", { method: "POST", body: checkpoint }),

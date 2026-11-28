@@ -110,3 +110,75 @@ test("financial routing client exposes proposal preparation but no execution met
   assert.equal(typeof api.prepareFinancialRouteDecision, "function");
   assert.equal("executeApprovedPayment" in api, false);
 });
+
+test("autonomous job client queues, lists and cancels jobs through organisation-scoped API", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ data: { id: "job-1", status: "queued" } }), {
+      status: 202, headers: { "content-type": "application/json" }
+    });
+  };
+  const api = createFrameworkApi({
+    baseUrl: "https://api.example.test/",
+    getAccessToken: () => "test-access-token-value-123456",
+    getOrganisationId: () => "org-123"
+  });
+  await api.createAifJob({ objective: "Summarize repository", capabilities: [], risk: "read_only" });
+  await api.listAifJobs(20);
+  await api.cancelAifJob("job-1");
+  assert.equal(calls[0].url, "https://api.example.test/api/aif/jobs");
+  assert.equal(calls[0].options.method, "POST");
+  assert.equal(calls[0].options.headers["x-organisation-id"], "org-123");
+  assert.equal(calls[1].url, "https://api.example.test/api/aif/jobs?limit=20");
+  assert.equal(calls[2].url, "https://api.example.test/api/aif/jobs/job-1/cancel");
+  assert.equal(calls[2].options.method, "POST");
+});
+
+
+test("one-command client submits only the natural-language command and optional execution mode", async () => {
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ status: "completed", executionMode: "foreground" }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const api = createFrameworkApi({
+    baseUrl: "https://api.example.test/",
+    getAccessToken: () => "test-access-token-value-123456",
+    getOrganisationId: () => "org-123"
+  });
+  const idempotencyKey = "a1f2a3b4-c5d6-4789-8abc-1234567890ab";
+  const result = await api.submitAifCommand("Inspect the authorised repository", "foreground", idempotencyKey);
+  assert.equal(result.status, "completed");
+  assert.equal(captured.url, "https://api.example.test/api/aif/commands");
+  assert.equal(captured.options.method, "POST");
+  assert.deepEqual(JSON.parse(captured.options.body), {
+    command: "Inspect the authorised repository",
+    requestedMode: "foreground",
+    idempotencyKey
+  });
+  assert.equal(captured.options.headers["x-organisation-id"], "org-123");
+});
+
+
+test("autonomy readiness client uses authenticated organisation-scoped status endpoint", async () => {
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ status: "ready", foregroundAvailable: true }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const api = createFrameworkApi({
+    baseUrl: "https://api.example.test/",
+    getAccessToken: () => "test-access-token-value-123456",
+    getOrganisationId: () => "org-123"
+  });
+  const result = await api.getAutonomyStatus();
+  assert.equal(result.status, "ready");
+  assert.equal(captured.url, "https://api.example.test/api/aif/autonomy/status");
+  assert.equal(captured.options.headers["x-organisation-id"], "org-123");
+  assert.equal(captured.options.method, "GET");
+});

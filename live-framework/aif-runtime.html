@@ -33,6 +33,24 @@
  <div class="metric"><small>Financial decisions</small><strong id="count-routes">—</strong></div>
 </section>
 
+<section class="panel">
+ <div class="row"><h2 style="flex:2">Autonomy readiness</h2><span id="autonomy-status-state" class="status warn">Not checked</span></div>
+ <p class="small">Live, organisation-scoped readiness from the API host. A ready state confirms the configured host adapters and connector inventory responded; it does not mean every provider is connected or that production actions are enabled.</p>
+ <pre id="autonomy-status-json">Readiness has not been checked.</pre>
+</section>
+
+<section class="panel">
+ <div class="row"><h2 style="flex:2">One-command autonomous task</h2><button class="btn" id="reload-jobs">Refresh jobs</button></div>
+ <p class="small">Enter the outcome once. The trusted host adapter interprets the request, discovers authorised capabilities, applies risk controls and selects foreground execution or a verified persistent background worker. If a connector, the appropriate approval or background runtime is unavailable, the system reports the exact blocker rather than pretending to complete the task.</p>
+ <form id="job-form">
+  <div class="field"><label>What should GEN SYSTEM complete?</label><textarea name="objective" required maxlength="4000" placeholder="One command — describe the finished outcome you want"></textarea></div>
+  <div class="field"><label>Execution</label><input value="Automatic · foreground or background as available" disabled></div>
+  <button class="btn primary" type="submit">Execute command</button>
+ </form>
+ <div id="job-message" class="small">No task submitted.</div>
+ <pre id="job-json">No jobs loaded.</pre>
+</section>
+
 <div class="grid">
  <section class="panel">
   <h2>Runtime configuration</h2>
@@ -124,6 +142,9 @@ const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selectedOrganisation = "";
 let api = null;
+let pendingCommandIdempotencyKey = null;
+let pendingCommandText = null;
+
 const configured = Boolean(SG_AUTH_CONFIG.apiBaseUrl && SG_AUTH_CONFIG.issuer && SG_AUTH_CONFIG.clientId);
 if (configured) {
   api = createFrameworkApi({
@@ -163,10 +184,20 @@ async function loadAll() {
   if (!api || !selectedOrganisation) return;
   clearError();
   const results = await Promise.allSettled([
-    api.getAifRuntime(), api.listAifWorkflows(), api.listAifMemory(),
+    api.getAifRuntime(), api.getAutonomyStatus(), api.listAifWorkflows(), api.listAifJobs(), api.listAifMemory(),
     api.listAifPlugins(), api.listAifConfigurations(), api.listFinancialRouteDecisions()
   ]);
-  const [runtime, workflows, memory, plugins, configs, routes] = results;
+  const [runtime, autonomy, workflows, jobs, memory, plugins, configs, routes] = results;
+  if (autonomy.status === "fulfilled") {
+    const state = autonomy.value.status;
+    $("autonomy-status-state").textContent = state === "ready" ? "Host ready" : state === "degraded" ? "Degraded" : "Not configured";
+    $("autonomy-status-state").className = "status " + (state === "ready" ? "ok" : "warn");
+    showJson("autonomy-status-json", autonomy.value);
+  } else {
+    $("autonomy-status-state").textContent = "Unavailable";
+    $("autonomy-status-state").className = "status bad";
+    $("autonomy-status-json").textContent = autonomy.reason.message;
+  }
   if (runtime.status === "fulfilled") {
     $("runtime-state").textContent = "Persistent API reachable · " + runtime.value.persistence + " · " + runtime.value.runtimeMode;
     showJson("runtime-json", runtime.value);
@@ -177,6 +208,8 @@ async function loadAll() {
   } else $("runtime-state").textContent = runtime.reason.message;
   if (workflows.status === "fulfilled") renderWorkflows(workflows.value.data || []);
   else $("workflow-rows").innerHTML = '<tr><td colspan="6">' + escapeHtml(workflows.reason.message) + "</td></tr>";
+  if (jobs.status === "fulfilled") showJson("job-json", jobs.value.data || []);
+  else $("job-json").textContent = jobs.reason.message;
   if (memory.status === "fulfilled") showJson("memory-json", memory.value.data || []);
   else $("memory-json").textContent = memory.reason.message;
   if (plugins.status === "fulfilled") showJson("plugin-json", plugins.value.data || []);
@@ -192,10 +225,42 @@ function renderWorkflows(rows) {
 $("organisation").addEventListener("change", async event => { selectedOrganisation = event.target.value; await loadAll(); });
 $("refresh").addEventListener("click", async () => { try { await loadSession(); } catch (error) { showError(error); } });
 $("reload-workflows").addEventListener("click", loadAll);
+$("reload-jobs").addEventListener("click", loadAll);
 $("reload-memory").addEventListener("click", loadAll);
 $("reload-plugins").addEventListener("click", loadAll);
 $("reload-config").addEventListener("click", loadAll);
 
+$("job-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const formElement = event.currentTarget;
+  const submitButton = formElement.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    if (!api || !selectedOrganisation) throw new Error("Authenticate and select an organisation first.");
+    const form = Object.fromEntries(new FormData(formElement));
+    if (!pendingCommandIdempotencyKey || pendingCommandText !== form.objective) {
+      pendingCommandIdempotencyKey = crypto.randomUUID();
+      pendingCommandText = form.objective;
+    }
+    const result = await api.submitAifCommand(form.objective, undefined, pendingCommandIdempotencyKey);
+    const details = [
+      "Task status: " + result.status,
+      result.executionMode ? "Mode: " + result.executionMode : null,
+      result.jobId ? "Job: " + result.jobId : null,
+      result.resultSummary || null,
+      result.requiresUserAction ? "A connector, approval or runtime action is required." : null
+    ].filter(Boolean);
+    $("job-message").textContent = details.join(" · ");
+    if (result.status === "completed" || result.status === "queued") {
+      pendingCommandIdempotencyKey = null;
+      pendingCommandText = null;
+      formElement.reset();
+    }
+    await loadAll();
+  } catch (error) {
+    $("job-message").textContent = error.message + (pendingCommandIdempotencyKey ? " Retry will reuse the same operation ID; check status before starting a new command." : " Check task status before retrying if the execution outcome is uncertain.");
+  } finally { submitButton.disabled = false; }
+});
 $("workflow-form").addEventListener("submit", async event => {
   event.preventDefault();
   try {
