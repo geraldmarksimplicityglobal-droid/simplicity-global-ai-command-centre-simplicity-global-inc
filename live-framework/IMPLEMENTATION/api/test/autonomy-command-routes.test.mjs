@@ -154,3 +154,30 @@ test("derives high-impact risk from the objective even if the model omits it", a
   assert.equal(result.status, "approval_required");
   assert.equal(executed, false);
 });
+
+
+test("one-command route reuses a caller idempotency key as the operation identifier", async () => {
+  let observedOperationId;
+  const adapters = {
+    interpretCommand: async () => ({ objective: "Inspect repository", capabilities: [], risk: "read_only" }),
+    discoverConnectors: async () => [],
+    runForeground: async task => {
+      observedOperationId = task.operationId;
+      return { summary: "inspected" };
+    }
+  };
+  const { route } = harness(adapters);
+  const reply = replyHarness();
+  const idempotencyKey = "a1f2a3b4-c5d6-4789-8abc-1234567890ab";
+  const result = await route({ body: { command: "Inspect repository", idempotencyKey } }, reply);
+  assert.equal(result.status, "completed");
+  assert.equal(observedOperationId, idempotencyKey);
+});
+
+test("one-command route rejects malformed idempotency keys", async () => {
+  const { route } = harness({});
+  const reply = replyHarness();
+  const result = await route({ body: { command: "Inspect repository", idempotencyKey: "not-a-uuid" } }, reply);
+  assert.equal(reply.statusCode, 400);
+  assert.equal(result.error, "invalid_command_request");
+});
