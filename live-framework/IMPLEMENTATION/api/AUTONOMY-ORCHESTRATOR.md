@@ -8,6 +8,8 @@ The user states the desired outcome once. The orchestration layer is responsible
 
 ## Implemented primitives
 
+- `GET /api/aif/autonomy/status` reports whether the trusted host adapter, foreground executor, connector discovery, approval verifier and persistent background queue are available for the authenticated organisation. It returns connector counts only, never credential material. A `ready` result means the host adapters responded; it does not mean every provider is connected or production actions are enabled.
+
 - `resolveCapability()` reuses only a healthy connector that is already authorized for the exact requested capability.
 - Missing or unauthorized capabilities are surfaced as a connection/authorization requirement. No OAuth flow, plugin installation, scope grant, credential read or connection attempt is performed by this module.
 - `planAutonomousTask()` recommends foreground execution for short/unknown-duration work and background execution for long work. Background plans explicitly identify the need for a persistent worker.
