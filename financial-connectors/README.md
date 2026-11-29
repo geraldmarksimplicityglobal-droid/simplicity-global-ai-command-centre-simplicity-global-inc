@@ -15,7 +15,9 @@ Live-mode connector registry for Simplicity Global, configured for **production 
 ## What is implemented
 
 - A provider-neutral registry with independent lifecycle and connection states.
-- Live environment policy for an explicit allowlist of read-only operations.
+- Provider-specific live read allowlists: an action is permitted only when declared by the selected provider.
+- Policy decisions explicitly report `providerConnected: false`, `connectionRequired: true` and `executable: false` until a verified production connection and adapter exist.
+- Production-mode operating contract: `docs/financial-connectors/production-live-mode.md`.
 - Default-deny controls for payments, payouts, transfers, trades, withdrawals, signing, broadcasts, beneficiary changes and ledger writes.
 - Local synthetic fixtures retained for offline development and tests.
 - A Node.js 22 test suite.
