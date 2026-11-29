@@ -2,11 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createConnectionDescriptor, evaluateMcpTool, getMcpConnector, listMcpConnectors } from "../src/index.js";
 
+test("catalog includes the official GitHub MCP server as discovery-only", () => {
+  const github = getMcpConnector("mcp.github");
+  assert.equal(github.name, "GitHub MCP Server");
+  assert.equal(github.source, "https://github.com/github/github-mcp-server");
+  assert.equal(github.endpoint, "https://api.githubcopilot.com/mcp/");
+  assert.deepEqual(github.transports, ["streamable-http", "stdio"]);
+  assert.equal(github.authentication, "host-managed-oauth-or-token");
+  assert.equal(github.state, "discovered");
+  assert.equal(github.productionReady, false);
+});
+
 test("catalog candidates remain discovery-only", () => {
   const items = listMcpConnectors();
-  assert.equal(items.length, 6);
+  assert.equal(items.length, 7);
   assert.ok(items.every((item) => item.state === "discovered" && item.productionReady === false));
   assert.equal(getMcpConnector("missing"), null);
+  const github = getMcpConnector("mcp.github");
+  github.transports.push("unexpected");
+  assert.deepEqual(getMcpConnector("mcp.github").transports, ["streamable-http", "stdio"]);
 });
 
 test("stdio descriptor stores environment variable names, not values, and cannot execute", () => {
