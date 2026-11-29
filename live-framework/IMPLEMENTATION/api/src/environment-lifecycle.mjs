@@ -2,7 +2,8 @@ const ENVIRONMENTS = Object.freeze(["local", "development", "staging", "producti
 const RESOURCE_REFERENCES = Object.freeze([
   "databaseRef", "queueRef", "storageRef", "identityRef", "secretNamespace"
 ]);
-const SHA256 = /^sha256:[a-f0-9]{64}$/;\nconst VERIFIED_PROMOTIONS = new WeakSet();
+const SHA256 = /^sha256:[a-f0-9]{64}$/;
+const VERIFIED_PROMOTIONS = new WeakSet();
 const STATES = new Set([
   "DISCOVERED", "CLASSIFIED", "PLANNED", "APPROVAL_PENDING",
   "DEVELOPING", "TESTING", "DEV_DEPLOYED", "STAGING_VERIFIED",
