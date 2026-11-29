@@ -1,3 +1,5 @@
+import { getProvider } from './registry.js';
+
 const READ_ONLY_ACTIONS = new Set([
   'accounts.read',
   'balances.read',
@@ -27,25 +29,46 @@ const BLOCKED_ACTIONS = new Set([
   'beneficiary.create'
 ]);
 
-export function evaluateOperation({ action, environment = 'live' } = {}) {
+function denied(reason) {
+  return { allowed: false, reason, externalSideEffect: false, fundsMoved: false };
+}
+
+export function evaluateOperation({ providerId, action, environment = 'live' } = {}) {
   if (BLOCKED_ACTIONS.has(action)) {
-    return { allowed: false, reason: 'Financial writes and irreversible actions are disabled.' };
+    return denied('Financial writes and irreversible actions are disabled.');
   }
 
   if (environment === 'live') {
-    if (READ_ONLY_ACTIONS.has(action)) {
-      return {
-        allowed: true,
-        mode: 'live_read_only',
-        externalSideEffect: false,
-        fundsMoved: false
-      };
+    if (!providerId) {
+      return denied('A known provider ID is required for live read policy evaluation.');
     }
-    return { allowed: false, reason: 'Live mode permits only explicitly allowlisted read operations.' };
+
+    let provider;
+    try {
+      provider = getProvider(providerId);
+    } catch {
+      return denied('Unknown provider; default deny.');
+    }
+
+    if (!READ_ONLY_ACTIONS.has(action) || !provider.capabilities.includes(action)) {
+      return denied('Action is not in the selected provider\'s explicit live read allowlist.');
+    }
+
+    return {
+      allowed: true,
+      mode: 'live_read_only',
+      providerId,
+      providerConnected: provider.providerConnected,
+      connectionRequired: true,
+      executable: false,
+      externalSideEffect: false,
+      fundsMoved: false,
+      reason: 'Policy permits this read capability, but no provider connection or executable adapter is configured.'
+    };
   }
 
   if (environment !== 'sandbox') {
-    return { allowed: false, reason: 'Unknown environment; default deny.' };
+    return denied('Unknown environment; default deny.');
   }
 
   if (SIMULATION_ACTIONS.has(action)) {
@@ -54,5 +77,5 @@ export function evaluateOperation({ action, environment = 'live' } = {}) {
   if (READ_ONLY_ACTIONS.has(action)) {
     return { allowed: true, mode: 'sandbox_fixture', externalSideEffect: false, fundsMoved: false };
   }
-  return { allowed: false, reason: 'Unknown or unapproved operation; default deny.' };
+  return denied('Unknown or unapproved operation; default deny.');
 }
