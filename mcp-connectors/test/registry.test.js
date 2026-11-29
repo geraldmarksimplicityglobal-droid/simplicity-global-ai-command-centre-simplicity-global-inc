@@ -69,3 +69,10 @@ test('GitHub host configuration contains the public endpoint and no secret mater
   assert.equal('headers' in config.servers.github, false);
   assert.equal('inputs' in config, false);
 });
+
+test('catalogue callers cannot mutate the registered connection mode allowlist', () => {
+  const first = getMcpIntegration('github-mcp-server');
+  first.supportedModes.push('unreviewed_mode');
+  const second = getMcpIntegration('github-mcp-server');
+  assert.equal(second.supportedModes.includes('unreviewed_mode'), false);
+});
