@@ -93,8 +93,8 @@ export function createPromotionRequest({
   if (typeof artifactDigest !== "string" || !SHA256.test(artifactDigest)) {
     throw new TypeError("artifactDigest must be a sha256 digest");
   }
-  if (!["staging", "production"].includes(target)) {
-    throw new TypeError("target must be staging or production");
+  if (target !== "production") {
+    throw new TypeError("target must be production");
   }
   const expiry = requiredString(expiresAt, "expiresAt", 64);
   if (!Number.isFinite(Date.parse(expiry)) || new Date(expiry).toISOString() !== expiry) {
@@ -149,7 +149,7 @@ export function transitionLifecycle({
   if (!STATES.has(current) || !STATES.has(next)) {
     return Object.freeze({ allowed: false, status: "invalid_transition" });
   }
-  if (next === "DEPLOYING" && target === "production" && promotionAuthorized !== true) {
+  if (next === "DEPLOYING" && promotionAuthorized !== true) {
     return Object.freeze({ allowed: false, status: "approval_required" });
   }
   const allowed = TRANSITIONS[current]?.includes(next) === true;
