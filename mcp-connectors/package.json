@@ -1,0 +1,9 @@
+{
+  "name": "@simplicity-global/mcp-connectors",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated, default-deny MCP connector policy foundation.",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=22" }
+}
