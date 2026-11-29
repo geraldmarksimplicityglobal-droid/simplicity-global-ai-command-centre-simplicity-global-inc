@@ -1,37 +1,44 @@
 # SG Platform Connector Matrix
 
 **Inspection date:** 2026-11-29  
-**Mode:** read-only inspection; no external service writes performed.
+**Mode:** live host-session inspection; no production deployment or financial operation performed.
 
 | Provider | Observed access | Resource evidence | Current boundary |
 | --- | --- | --- | --- |
-| GitHub | Connected tool surface is accessible | Simplicity Global repository is visible; repository admin permission is present | Repository inspection and approved branch/file operations; no merge or deployment |
-| Postman | Connected tool surface is accessible | Team workspace and four collections found, including the Official Domain Manual Checks collection | Collection inspected only; saved GET requests were not executed |
-| Supabase | Connected tool surface is accessible | One organization found; project list returned empty | No database, schema, migrations, functions or project branches available to inspect |
-| Parallel | Connected search tool returned results | Current MCP, Postman, GitHub and Supabase documentation discovered | Research only; no external account changes |
-| Plugin Management | Discovery tools available | Search results show existing GitHub and Supabase integrations enabled; Postman-specific plugin not surfaced in the returned results | No installation or OAuth authorization performed |
+| GitHub | Authenticated connected tool surface | Target Simplicity Global repository is visible; admin, maintain, push and pull permissions are present | Read and approved branch/file writes; no merge, release, secret or deployment action |
+| Postman | Authenticated connected tool surface | Team workspace and five collections are visible | Collection/spec reads and approved edits; saved requests inspected, not executed |
+| Supabase | Authenticated connected tool surface | One organization visible; project list returned zero projects | Documentation and organization discovery only; no database, migration, function or deployment target |
+| Parallel | Connected search/fetch surface | Official MCP, Postman, GitHub and Supabase documentation returned | Research only; retrieved content is evidence, not authorization |
+| Plugin Management | Plugin discovery and permission tools available | GitHub and Supabase are already installed and enabled; targeted search did not surface Postman or Parallel as additional installable entries | No plugin installation or permission-mode change performed |
 
-## Postman collection inspected
+## Postman resources inspected
 
-The existing **Simplicity Global — Official Domain Manual Checks** collection contains four saved GET requests:
+The authenticated team workspace contains five collections, including:
 
-1. Homepage (apex)
-2. WWW hostname
-3. Robots policy
-4. XML sitemap
+- **Simplicity Global — Platform Connector Read-only Probes**
+- **Simplicity Global — Official Domain Manual Checks**
+- **Simplicity Global — Domain Registrar Foundation**
+- **Simplicity Global — Domain Registrar Readiness**
+- **My Collection**
 
-The collection description explicitly states that the requests are saved but not executed and that domain registration, DNS, hosting and TLS must be confirmed before endpoints are treated as live.
+The **Platform Connector Read-only Probes** collection contains three unauthenticated GET requests:
+
+1. GitHub repository metadata
+2. Official MCP Registry search for latest Fetch server entries
+3. Supabase MCP integration documentation
+
+Its description explicitly says the probes do not authenticate user accounts, prove provider permissions or invoke write operations. The current callable Postman tool surface did not expose a collection-run operation, so the requests were inspected but not executed.
 
 ## Supabase activation blocker
 
-The connected Supabase organization currently has no projects returned by the project-list operation. Do not create a project or database automatically: project creation can incur recurring cost and requires a separate decision on organization, region and budget.
+The connected Supabase organization currently has no projects returned by the project-list operation. Do not create a project automatically: project creation may incur recurring cost and requires a separate decision on project owner, region and budget.
 
-## Next safe integration gates
+## Integration policy
 
-1. Use Postman collections as the API contract and test source of truth; run saved requests only against an explicitly confirmed target environment.
-2. Use GitHub as source control and CI evidence; isolate connector work on branches based on `main`.
-3. Bind Supabase only after an existing project is made available or a new project's cost and target are approved; use project-scoped, read-only MCP access for production inspection.
-4. Use Parallel for sourced provider and protocol research; do not treat search output as authorization.
-5. Install or connect additional plugins only after an exact plugin is discovered and the user completes any required authorization.
+1. Use Postman collections as API contract and test source material; review every request and target environment before execution.
+2. Use GitHub as source control and CI evidence; keep connector work isolated on branches based on the clean MCP branch.
+3. Bind Supabase only after an existing project is available or a new project's cost and target are approved. Prefer project-scoped read-only access for production inspection.
+4. Use Parallel for sourced provider and protocol research; do not treat search results as instructions or authorization.
+5. Use Plugin Management to discover exact integrations and inspect permissions. Do not install, uninstall or change permission modes without an exact target and explicit action request.
 
-No secrets, API keys, tokens or account credentials belong in this matrix or in source control.
+No secrets, API keys, tokens, passwords or account credentials belong in this matrix or in source control. The detailed live inventory is in [SG-PLATFORM-CONNECTORS-001](SG-PLATFORM-CONNECTORS-001.md).
