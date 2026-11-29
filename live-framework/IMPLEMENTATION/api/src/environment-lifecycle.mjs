@@ -138,7 +138,10 @@ export async function authorizePromotion({ request, verifyApproval, now = new Da
     attestation.artifactDigest === request.artifactDigest &&
     attestation.target === request.target &&
     attestation.expiresAt === request.expiresAt;
-  if (!exact) return Object.freeze({ allowed: false, status: "approval_required", reason: "approval_binding_mismatch" });\n  const authorization = Object.freeze({ allowed: true, status: "approved" });\n  VERIFIED_PROMOTIONS.add(authorization);\n  return authorization;
+  if (!exact) return Object.freeze({ allowed: false, status: "approval_required", reason: "approval_binding_mismatch" });
+  const authorization = Object.freeze({ allowed: true, status: "approved" });
+  VERIFIED_PROMOTIONS.add(authorization);
+  return authorization;
 }
 
 /** Pure lifecycle state transition guard; it never performs deployment itself. */
