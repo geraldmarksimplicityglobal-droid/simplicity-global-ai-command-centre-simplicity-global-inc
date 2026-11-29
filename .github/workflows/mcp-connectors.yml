@@ -1,0 +1,23 @@
+name: MCP connector foundation
+
+on:
+  push:
+    paths:
+      - "mcp-connectors/**"
+      - ".github/workflows/mcp-connectors.yml"
+  pull_request:
+    paths:
+      - "mcp-connectors/**"
+      - ".github/workflows/mcp-connectors.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run MCP connector tests
+        working-directory: mcp-connectors
+        run: npm test
