@@ -1,0 +1,28 @@
+name: MCP connector policy
+
+on:
+  pull_request:
+    paths:
+      - "mcp-connectors/**"
+      - ".github/workflows/mcp-connectors.yml"
+  push:
+    branches:
+      - "codex/sg-mcp-connectors-clean-001"
+    paths:
+      - "mcp-connectors/**"
+      - ".github/workflows/mcp-connectors.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-connector-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run MCP connector policy tests
+        working-directory: mcp-connectors
+        run: npm test
