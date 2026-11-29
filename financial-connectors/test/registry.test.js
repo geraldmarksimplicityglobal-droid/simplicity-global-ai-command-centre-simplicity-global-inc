@@ -59,7 +59,15 @@ test('live mode permits only provider-specific declared read capabilities', () =
     assert.equal(decision.mode, 'live_read_only');
     assert.equal(decision.externalSideEffect, false);
     assert.equal(decision.fundsMoved, false);
+    assert.equal(decision.providerConnected, false);
+    assert.equal(decision.connectionRequired, true);
+    assert.equal(decision.executable, false);
   }
+});
+
+test('live mode requires a provider ID', () => {
+  const decision = evaluateOperation({ action: 'accounts.read', environment: 'live' });
+  assert.equal(decision.allowed, false);
 });
 
 test('live mode denies capabilities not declared for the selected provider', () => {
