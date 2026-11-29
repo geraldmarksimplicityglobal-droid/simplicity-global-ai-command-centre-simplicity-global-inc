@@ -1,0 +1,13 @@
+{
+  "name": "@simplicity-global/financial-connectors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Live-mode, least-privilege financial connector registry with production read-only policy.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
