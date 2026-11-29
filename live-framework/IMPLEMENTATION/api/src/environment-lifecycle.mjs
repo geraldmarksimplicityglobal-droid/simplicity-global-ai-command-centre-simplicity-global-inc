@@ -2,7 +2,7 @@ const ENVIRONMENTS = Object.freeze(["local", "development", "staging", "producti
 const RESOURCE_REFERENCES = Object.freeze([
   "databaseRef", "queueRef", "storageRef", "identityRef", "secretNamespace"
 ]);
-const SHA256 = /^sha256:[a-f0-9]{64}$/;
+const SHA256 = /^sha256:[a-f0-9]{64}$/;\nconst VERIFIED_PROMOTIONS = new WeakSet();
 const STATES = new Set([
   "DISCOVERED", "CLASSIFIED", "PLANNED", "APPROVAL_PENDING",
   "DEVELOPING", "TESTING", "DEV_DEPLOYED", "STAGING_VERIFIED",
@@ -137,9 +137,7 @@ export async function authorizePromotion({ request, verifyApproval, now = new Da
     attestation.artifactDigest === request.artifactDigest &&
     attestation.target === request.target &&
     attestation.expiresAt === request.expiresAt;
-  return exact
-    ? Object.freeze({ allowed: true, status: "approved" })
-    : Object.freeze({ allowed: false, status: "approval_required", reason: "approval_binding_mismatch" });
+  if (!exact) return Object.freeze({ allowed: false, status: "approval_required", reason: "approval_binding_mismatch" });\n  const authorization = Object.freeze({ allowed: true, status: "approved" });\n  VERIFIED_PROMOTIONS.add(authorization);\n  return authorization;
 }
 
 /** Pure lifecycle state transition guard; it never performs deployment itself. */
@@ -149,7 +147,7 @@ export function transitionLifecycle({
   if (!STATES.has(current) || !STATES.has(next)) {
     return Object.freeze({ allowed: false, status: "invalid_transition" });
   }
-  if (next === "DEPLOYING" && promotionAuthorized !== true) {
+  if (next === "DEPLOYING" && !VERIFIED_PROMOTIONS.has(promotionAuthorization)) {
     return Object.freeze({ allowed: false, status: "approval_required" });
   }
   const allowed = TRANSITIONS[current]?.includes(next) === true;
