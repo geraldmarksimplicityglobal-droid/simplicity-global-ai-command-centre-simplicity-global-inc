@@ -38,13 +38,39 @@ test('money movement and live writes remain denied in every environment', () => 
   }
 });
 
-test('live mode permits only explicitly allowlisted read operations', () => {
-  for (const action of ['accounts.read', 'balances.read', 'transactions.read', 'markets.read', 'customers.read', 'invoices.read', 'payments.status.read']) {
-    const decision = evaluateOperation({ action, environment: 'live' });
+test('live mode permits only provider-specific declared read capabilities', () => {
+  const cases = [
+    ['banklink', 'accounts.read'],
+    ['banklink', 'balances.read'],
+    ['banklink', 'transactions.read'],
+    ['paystack', 'payments.status.read'],
+    ['peach-payments', 'payments.status.read'],
+    ['sage-accounting', 'customers.read'],
+    ['sage-accounting', 'invoices.read'],
+    ['sage-accounting', 'accounts.read'],
+    ['sage-accounting', 'transactions.read'],
+    ['luno', 'markets.read'],
+    ['luno', 'balances.read'],
+    ['luno', 'transactions.read']
+  ];
+  for (const [providerId, action] of cases) {
+    const decision = evaluateOperation({ providerId, action, environment: 'live' });
     assert.equal(decision.allowed, true, action);
     assert.equal(decision.mode, 'live_read_only');
     assert.equal(decision.externalSideEffect, false);
     assert.equal(decision.fundsMoved, false);
+  }
+});
+
+test('live mode denies capabilities not declared for the selected provider', () => {
+  for (const [providerId, action] of [
+    ['luno', 'accounts.read'],
+    ['paystack', 'balances.read'],
+    ['banklink', 'payments.status.read'],
+    ['unknown-provider', 'accounts.read']
+  ]) {
+    const decision = evaluateOperation({ providerId, action, environment: 'live' });
+    assert.equal(decision.allowed, false, `${providerId}: ${action}`);
   }
 });
 
