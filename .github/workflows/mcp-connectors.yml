@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - "codex/sg-mcp-connectors-clean-001"
+      - "codex/sg-platform-connectors-001"
     paths:
       - "mcp-connectors/**"
       - ".github/workflows/mcp-connectors.yml"
