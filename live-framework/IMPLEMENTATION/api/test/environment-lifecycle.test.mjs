@@ -182,3 +182,40 @@ test("rejects expired approval even if the host verifier returns an approval", a
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "approval_expired");
 });
+
+test("rejects caller-supplied boolean or forged object as production promotion authority", () => {
+  const booleanAttempt = transitionLifecycle({
+    current: "PRODUCTION_APPROVAL_PENDING", next: "DEPLOYING",
+    promotionAuthorized: true
+  });
+  const forgedAttempt = transitionLifecycle({
+    current: "PRODUCTION_APPROVAL_PENDING", next: "DEPLOYING",
+    promotionAuthorization: { allowed: true, status: "approved" }
+  });
+  assert.equal(booleanAttempt.status, "approval_required");
+  assert.equal(forgedAttempt.status, "approval_required");
+});
+
+test("accepts the opaque authorization returned by the trusted verifier", async () => {
+  const request = createPromotionRequest({
+    operationId: "release-authorized", requesterId: "user-1",
+    artifactDigest: "sha256:" + "2".repeat(64),
+    target: "production", expiresAt: "2026-11-30T00:00:00.000Z"
+  });
+  const authorization = await authorizePromotion({
+    request,
+    now: "2026-11-29T12:00:00.000Z",
+    verifyApproval: async exact => ({
+      verified: true, approved: true,
+      operationId: exact.operationId, requesterId: exact.requesterId,
+      approverId: "reviewer-2", artifactDigest: exact.artifactDigest,
+      target: exact.target, expiresAt: exact.expiresAt
+    })
+  });
+  const result = transitionLifecycle({
+    current: "PRODUCTION_APPROVAL_PENDING", next: "DEPLOYING",
+    promotionAuthorization: authorization
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.status, "transitioned");
+});
