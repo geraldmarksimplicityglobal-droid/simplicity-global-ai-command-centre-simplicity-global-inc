@@ -1,0 +1,9 @@
+{
+  "name": "@simplicity-global/mcp-connectors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure MCP connector catalog, connection descriptors and default-deny tool policy.",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=22" }
+}
