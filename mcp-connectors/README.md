@@ -21,6 +21,12 @@ The supplied `https://github.com/mcp` address is not a specific repository. The 
 
 The catalog is a discovery list, not an installation manifest. No server is launched, installed, authenticated or connected by this package.
 
+## Official MCP Registry discovery
+
+`searchMcpRegistry({ search, limit, cursor })` performs a bounded, read-only search against the official Registry v0.1 API. It uses the fixed HTTPS host `registry.modelcontextprotocol.io`, requests `version=latest`, validates the response envelope, caps response size, and returns metadata marked `discovered`, `configured: false`, `authenticated: false`, and `installable: false`.
+
+The client does not publish, install, launch, authenticate, connect to, or invoke any returned server. Registry metadata is untrusted discovery input and is not a security approval.
+
 ## Transport model
 
 - **stdio:** the MCP client launches a local subprocess and exchanges protocol messages over stdin/stdout. The command and arguments must be reviewed before launch.
@@ -46,7 +52,7 @@ Connection descriptors created here remain `not_configured` and unauthenticated.
 npm test
 ```
 
-Run tests from this directory with Node.js 22 or later.
+Run tests from this directory with Node.js 22 or later. Tests use mocked fetch responses and synthetic metadata; they do not contact the production Registry or launch MCP servers.
 
 ## Scope boundary
 
