@@ -158,3 +158,27 @@ test("does not permit deployment failure to transition directly to completed", (
   assert.equal(result.allowed, false);
   assert.equal(result.status, "invalid_transition");
 });
+
+test("does not bypass the production approval gate when target metadata is omitted", () => {
+  const result = transitionLifecycle({
+    current: "PRODUCTION_APPROVAL_PENDING",
+    next: "DEPLOYING"
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.status, "approval_required");
+});
+
+test("rejects expired approval even if the host verifier returns an approval", async () => {
+  const request = createPromotionRequest({
+    operationId: "release-expired", requesterId: "user-1",
+    artifactDigest: "sha256:" + "1".repeat(64),
+    target: "production", expiresAt: "2026-11-29T11:00:00.000Z"
+  });
+  const result = await authorizePromotion({
+    request,
+    now: "2026-11-29T12:00:00.000Z",
+    verifyApproval: async () => { throw new Error("should not be called"); }
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "approval_expired");
+});
