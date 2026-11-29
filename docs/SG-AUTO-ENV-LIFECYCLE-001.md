@@ -136,9 +136,9 @@ Existing Render inspection found no services, databases, Key Value instances, or
 
 ## 11. Implementation sequence
 
-1. Add environment-aware policy and state types to SG-AUTO-001.
-2. Add tests for environment isolation, approval binding, and blocked transitions before implementation.
-3. Add environment-specific connector resolution and secret references (never secret values).
+1. Add environment-aware policy and lifecycle state guards to SG-AUTO-001 — **implemented as a pure policy module; trusted host integration remains pending**.
+2. Add tests for environment isolation, approval binding, and blocked transitions — **implemented; focused CI and full API suite pass**.
+3. Add environment-specific connector resolution and secret-reference lookup (never secret values) — pending.
 4. Add release artifact/provenance manifest and promotion-by-digest.
 5. Add staging and production deployment adapters behind explicit capability contracts.
 6. Add production verification, SLO/alert adapters, and safe rollback orchestration.
@@ -147,4 +147,4 @@ Existing Render inspection found no services, databases, Key Value instances, or
 9. Request separate approval for production infrastructure and deployment.
 10. Verify the live release and operations before marking production complete.
 
-**Current status:** specification added on an isolated branch; runtime implementation, host provisioning, integration verification, and deployment remain outstanding.
+**Current status:** specification and an isolated environment-lifecycle policy module are committed on the feature branch. Focused lifecycle CI passed, and the full API suite passed (130 tests), including the worker image build, ephemeral PostgreSQL migrations, and tenant-isolation/append-only audit contracts. The module is not yet wired into the trusted orchestration/host adapter. Development/staging host provisioning, integration verification, production approval, and deployment remain outstanding.
