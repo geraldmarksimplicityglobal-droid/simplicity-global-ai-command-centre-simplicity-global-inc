@@ -12,14 +12,14 @@ The supplied `https://github.com/mcp` address is not a specific repository. The 
 
 | Connector | Intended capability | Initial state |
 | --- | --- | --- |
-| Fetch | Retrieve remote content | Discovered; not configured |
+| GitHub MCP Server | GitHub repository and development tools | Discovered; not configured |\n| Fetch | Retrieve remote content | Discovered; not configured |
 | Git | Inspect approved repositories | Discovered; not configured |
 | Filesystem | Access explicitly scoped directories | Discovered; not configured |
 | Memory | Application-managed context store | Discovered; not configured |
 | Time | Time and timezone utilities | Discovered; not configured |
 | Sequential Thinking | Structured reasoning support | Discovered; not configured |
 
-The catalog is a discovery list, not an installation manifest. No server is launched, installed, authenticated or connected by this package.
+The catalog is a discovery list, not an installation manifest. It includes GitHub's official MCP server and selected Model Context Protocol reference-server candidates. No server is launched, installed, authenticated or connected by this package. The GitHub remote endpoint is metadata only; OAuth and host authorization remain separate.
 
 ## Official MCP Registry discovery
 
@@ -27,7 +27,7 @@ The catalog is a discovery list, not an installation manifest. No server is laun
 
 The client does not publish, install, launch, authenticate, connect to, or invoke any returned server. Registry metadata is untrusted discovery input and is not a security approval.
 
-## Transport model
+## Connector manifest contract\n\n`schemas/connector-manifest.schema.json` defines the versioned manifest shape. `validateMcpManifest()` enforces the runtime boundary: immutable GitHub commit SHA, credential-free HTTPS GitHub source, explicit tool names and descriptions, every tool marked read-only, read-only permissions, bounded host/path declarations, and rejection of unknown properties. Manifests contain no token or credential values.\n\n## Transport model
 
 - **stdio:** the MCP client launches a local subprocess and exchanges protocol messages over stdin/stdout. The command and arguments must be reviewed before launch.
 - **Streamable HTTP:** a separately hosted server exposes an MCP endpoint. Remote endpoints must use HTTPS. Plain HTTP is accepted only for loopback development endpoints.

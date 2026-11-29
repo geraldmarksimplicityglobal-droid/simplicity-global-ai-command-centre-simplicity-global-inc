@@ -19,8 +19,8 @@ The supplied `https://github.com/mcp` address is not the canonical project organ
 
 The `mcp-connectors` package contains:
 
-- A local catalog of six reference-server candidates, all marked discovered and not production-ready.
-- Connection descriptors for stdio and Streamable HTTP; remote endpoints require HTTPS, and descriptors remain unauthenticated and `not_configured`.
+- A local catalog of the official GitHub MCP server plus six reference-server candidates, all marked discovered and not production-ready.
+- Connection descriptors for stdio and Streamable HTTP; remote endpoints require HTTPS, and descriptors remain unauthenticated and `not_configured`.\n- A strict manifest schema and runtime validator requiring an immutable GitHub commit, credential-free source URL, explicitly read-only tools, read-only permissions and no undeclared properties.
 - A default-deny tool policy.
 - `searchMcpRegistry({ search, limit, cursor })`, a read-only client for the official Registry v0.1 `GET /servers` API.
 

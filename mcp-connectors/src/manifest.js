@@ -31,7 +31,7 @@ export function validateMcpManifest(manifest) {
     unknownKeys(source, SOURCE_KEYS, 'source', errors);
     try {
       const url = new URL(source.repository);
-      if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.hash) {
+      if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.hash || url.search) {
         errors.push('source.repository must be a credential-free HTTPS GitHub URL');
       }
     } catch {
