@@ -1,6 +1,6 @@
 # SG MCP Connector Integration
 
-**Status:** design and discovery foundation; no external MCP server is installed or connected.
+**Status:** discovery foundation implemented; no external MCP server is installed or connected.
 
 ## Objective
 
@@ -14,6 +14,19 @@ Canonical project sources:
 - Protocol documentation: https://modelcontextprotocol.io/
 
 The supplied `https://github.com/mcp` address is not the canonical project organization URL. Use the verified `modelcontextprotocol` organization above.
+
+## Implemented discovery foundation
+
+The `mcp-connectors` package contains:
+
+- A local catalog of six reference-server candidates, all marked discovered and not production-ready.
+- Connection descriptors for stdio and Streamable HTTP; remote endpoints require HTTPS, and descriptors remain unauthenticated and `not_configured`.
+- A default-deny tool policy.
+- `searchMcpRegistry({ search, limit, cursor })`, a read-only client for the official Registry v0.1 `GET /servers` API.
+
+The registry client uses a fixed official HTTPS origin, searches only terms of 3–100 characters, bounds page size and cursor length, requests latest-version metadata, caps response bodies at 1 MB, validates the response envelope, and returns discovery-only records. It never installs, launches, authenticates, connects to or invokes a discovered server. Registry metadata is untrusted input and is not a security approval.
+
+The automated tests use mocked fetch responses and synthetic data; they do not contact the production registry or launch MCP servers.
 
 ## Integration model
 
@@ -118,7 +131,7 @@ The runtime must support MCP protocol negotiation and capability discovery. It m
 ## Acceptance criteria
 
 - Registry discovery is read-only and does not install or execute a server.
-- Every connector has a pinned source/version and review record.
+- Every connector has a pinned source/version and review record before activation.
 - Unreviewed tools are not callable.
 - Tool calls are filtered by connector ID, tool name, schema, user permission and action risk.
 - Secrets never appear in repository files, prompts, logs or test fixtures.
@@ -130,19 +143,19 @@ The runtime must support MCP protocol negotiation and capability discovery. It m
 
 ## Current connection status
 
-- ChatGPT's GitHub connector is already available in the current environment.
-- This repository change does not install or connect an additional MCP server.
+- ChatGPT's GitHub connector is available in the current environment and was used to inspect and extend this repository.
+- The official MCP Registry discovery client is implemented but has not been used to contact the live Registry.
 - No arbitrary MCP endpoint has been contacted.
 - No provider credentials, OAuth tokens or local processes have been configured.
+- No external MCP server is installed, authenticated or connected.
 - Financial connector providers remain disconnected and non-executable.
 
 ## Next implementation sequence
 
-1. Add a typed connector manifest and validation tests.
-2. Add a discovery-only client for the official registry API, with strict response validation and caching.
-3. Add an isolated MCP client adapter with mock transport tests.
-4. Add per-tool policy filtering and audit events.
-5. Qualify one low-risk read-only server end-to-end before onboarding further servers.
-6. Add provider OAuth/secret-manager integration only after the target server and account owner are confirmed.
+1. Add typed connector manifests and validation tests.
+2. Add a sandboxed MCP client adapter with mock transport tests.
+3. Add authoritative per-tool policy filtering based on reviewed tool metadata and audit events.
+4. Qualify one low-risk read-only server end-to-end in an isolated test environment.
+5. Add provider OAuth/secret-manager integration only after the target server and account owner are confirmed.
 
 No merge, deployment, paid provisioning, plugin installation, account authorization or external write is included in this work.
