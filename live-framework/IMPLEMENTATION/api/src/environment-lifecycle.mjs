@@ -146,7 +146,7 @@ export async function authorizePromotion({ request, verifyApproval, now = new Da
 
 /** Pure lifecycle state transition guard; it never performs deployment itself. */
 export function transitionLifecycle({
-  current, next, target, promotionAuthorized = false
+  current, next, promotionAuthorization = null
 } = {}) {
   if (!STATES.has(current) || !STATES.has(next)) {
     return Object.freeze({ allowed: false, status: "invalid_transition" });
