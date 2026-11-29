@@ -1,6 +1,6 @@
 # Simplicity Global MCP Connectors
 
-An isolated, default-deny foundation for evaluating Model Context Protocol servers.
+An isolated, default-deny foundation for evaluating Model Context Protocol servers and cataloguing the ChatGPT host connectors used during project execution.
 
 ## Canonical upstreams
 
@@ -19,9 +19,23 @@ The candidate supports hosted HTTP and local stdio as upstream options, and reco
 
 The existing GitHub connector available inside ChatGPT is a separate integration and is not proof that this MCP endpoint has been authorized by the Simplicity Global application.
 
+## Host connector inventory
+
+The package separately records the five ChatGPT-hosted connector surfaces used by the project:
+
+- GitHub — authenticated repository access.
+- Postman — authenticated team workspace and collection access.
+- Supabase — organization visible; no Supabase projects currently returned.
+- Parallel — connected research/search surface.
+- Plugin Management — plugin discovery and permission-management surface.
+
+Use `listHostIntegrations()` or `getHostIntegration(id)` to inspect the snapshot inventory. These records describe host-session availability and observed resource state; they do not assert that the Simplicity Global application has independently configured an MCP endpoint, completed OAuth, or connected to each provider.
+
+See [SG-PLATFORM-CONNECTORS-001](../docs/integrations/SG-PLATFORM-CONNECTORS-001.md) for observed scope and action boundaries.
+
 ## Discovery state
 
-The catalog lists seven candidates: GitHub MCP Server, Fetch, Git, Filesystem, Memory, Time and Sequential Thinking. The six MCP reference-server candidates remain discovery-only. Reference-server inclusion is not a production approval.
+The MCP catalog lists seven candidates: GitHub MCP Server, Fetch, Git, Filesystem, Memory, Time and Sequential Thinking. The six MCP reference-server candidates remain discovery-only. Reference-server inclusion is not a production approval.
 
 ## Security boundary
 
@@ -31,7 +45,8 @@ The catalog lists seven candidates: GitHub MCP Server, Fetch, Git, Filesystem, M
 - A tool is allowed only when the runtime reports a verified authenticated connection and independently verified server identity, the exact server ID and version are locally approved, and the exact tool is present in the discovered server inventory and locally approved as read-only.
 - Server-supplied descriptions and annotations do not establish trust or read-only status.
 - Potential write/destructive tool names fail closed.
-- GitHub MCP toolsets may include write-capable actions. Only individually reviewed read-only tools may be enabled in the initial integration profile.
+- GitHub MCP toolsets may include write-capable actions. Only individually reviewed read-only tools may be enabled in the initial MCP profile.
+- Host connector writes remain subject to the target provider's permissions and per-operation policy. Destructive actions, merges, deployments, permission changes and financial transactions are separately gated.
 
 The runtime must enforce process isolation, network egress restrictions, version pinning, host-managed secret injection, audit logging, revocation and protocol validation outside this policy module.
 
@@ -47,4 +62,4 @@ Tests use synthetic fixtures and do not connect to external services.
 
 ## Scope
 
-This package does not install plugins, provision infrastructure, create accounts, store credentials, start MCP servers, connect remote endpoints or grant production permissions. All such steps require separate provider authorization and review.
+This package does not install plugins, change ChatGPT permission settings, provision infrastructure, create accounts or Supabase projects, store credentials, start MCP servers, connect remote endpoints or grant production permissions. All such steps require separate provider authorization and review.
